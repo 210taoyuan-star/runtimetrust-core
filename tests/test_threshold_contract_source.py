@@ -17,7 +17,7 @@ import threshold_source as ts
 def typed(value=0.05, *, authority="MODEL_RISK", ratchet=False):
     return {
         "value": value,
-        "adjustability": "ONE_WAY",
+        "adjustability": "BOUNDED",
         "authority": authority,
         "direction": "DOWN_IS_SAFE",
         "bound": 0.20,
@@ -26,16 +26,44 @@ def typed(value=0.05, *, authority="MODEL_RISK", ratchet=False):
 
 
 class ThresholdContractTests(unittest.TestCase):
+    def test_old_one_way_name_is_not_silently_aliased(self):
+        old = typed()
+        old["adjustability"] = "ONE_WAY"
+        with self.assertRaisesRegex(tc.ThresholdContractError, "ADJUSTABILITY_UNKNOWN"):
+            tc.parse("threshold.zh", old)
+
     def test_authority_is_enforced_not_just_recorded(self):
         t = tc.parse("threshold.zh", typed())
         r = tc.propose_change(t, 0.04, by="INTERN")
         self.assertFalse(r["accepted"])
         self.assertEqual(r["code"], "CHANGE_AUTHORITY_MISMATCH")
 
-    def test_authorized_change_inside_bound_can_pass(self):
+    def test_bounded_can_move_both_directions_inside_envelope(self):
         t = tc.parse("threshold.zh", typed())
-        r = tc.propose_change(t, 0.04, by="MODEL_RISK")
-        self.assertTrue(r["accepted"])
+        self.assertTrue(tc.propose_change(t, 0.04, by="MODEL_RISK")["accepted"])
+        self.assertTrue(tc.propose_change(t, 0.10, by="MODEL_RISK")["accepted"])
+
+    def test_bound_is_independently_reachable(self):
+        t = tc.parse("threshold.zh", typed())
+        r = tc.propose_change(t, 0.21, by="MODEL_RISK")
+        self.assertFalse(r["accepted"])
+        self.assertEqual(r["code"], "CHANGE_EXCEEDS_BOUND")
+
+    def test_ratchet_allows_tightening(self):
+        t = tc.parse("threshold.zh", typed(ratchet=True))
+        self.assertTrue(tc.propose_change(t, 0.04, by="MODEL_RISK")["accepted"])
+
+    def test_ratchet_refuses_loosening_inside_bound(self):
+        t = tc.parse("threshold.zh", typed(ratchet=True))
+        r = tc.propose_change(t, 0.10, by="MODEL_RISK")
+        self.assertFalse(r["accepted"])
+        self.assertEqual(r["code"], "RATCHET_LOOSENING_REFUSED")
+
+    def test_ratchet_still_obeys_hard_bound(self):
+        t = tc.parse("threshold.zh", typed(ratchet=True))
+        r = tc.propose_change(t, 0.21, by="MODEL_RISK")
+        self.assertFalse(r["accepted"])
+        self.assertEqual(r["code"], "CHANGE_EXCEEDS_BOUND")
 
 
 class ThresholdSourceTests(unittest.TestCase):
