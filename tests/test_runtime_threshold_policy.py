@@ -21,7 +21,7 @@ from safety_decision import decide
 def spec(value: float):
     return {
         "value": value,
-        "adjustability": "ONE_WAY",
+        "adjustability": "BOUNDED",
         "authority": "MODEL_RISK",
         "direction": "DOWN_IS_SAFE",
         "bound": 0.50,
@@ -101,7 +101,7 @@ class RuntimeThresholdPolicyTests(unittest.TestCase):
         fx.add("TW", "tw-v1", threshold=0.05, bypass=0.30)
         fx.add("SG-DEMO", "sgdemo-v1", threshold=0.10, bypass=0.30)
         old_rules = ts._RULES
-        probabilities = [0.70, 0.22, 0.05, 0.03]  # p_ge2=.08
+        probabilities = [0.70, 0.22, 0.05, 0.03]
         try:
             ts._RULES = fx.rules
             with patch.dict(os.environ, {"RRCA_JURISDICTION": "TW"}, clear=False):
@@ -165,7 +165,7 @@ class RuntimeThresholdPolicyTests(unittest.TestCase):
             fx.close()
 
     def test_pack_owned_s3_bypass_changes_decision(self):
-        probabilities = [0.72, 0.18, 0.02, 0.08]  # p_ge2=.10; p_s3=.08
+        probabilities = [0.72, 0.18, 0.02, 0.08]
         with patch.object(ts, "escape_hatch_active", return_value=False), \
              patch.object(ts, "cross_check", return_value=[]), \
              patch.object(ts, "provenance", return_value={"source": "JURISDICTION_PACK"}):
