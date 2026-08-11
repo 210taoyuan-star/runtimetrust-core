@@ -1,0 +1,65 @@
+--- assemble_delivery_package.py
++++ assemble_delivery_package.py
+@@ -20,6 +20,8 @@
+   RELEASE_MANIFEST_ABSENT  no LC-06 manifest, so encryption would erase identity
+   MANIFEST_NOT_TIER1       the evidence was produced somewhere non-authoritative
+   SPLIT_ACCEPTANCE_ABSENT  the regulation-rule composition was never accepted
++  SPLIT_RULE_TREE_UNBOUND  acceptance does not identify the exact rule tree
++  SPLIT_RULE_TREE_MISMATCH accepted rule tree differs from the tree being shipped
+   CALIBRATION_LEAKAGE      a threshold is computed from scores of unchecked
+                            provenance somewhere in the tree
+   CONFLICT_COPY_PATH       a path in the tree is a filesystem conflict copy
+@@ -85,6 +87,31 @@
+     return (p.name in JUNK_NAMES
+             or p.name.startswith("._")
+             or p.suffix in JUNK_SUFFIXES)
++
++
++def tree_sha256(root: Path) -> str:
++    """Deterministic identity of the exact regulation-rule tree."""
++    entries = []
++    for p in sorted(root.rglob("*")):
++        if not p.is_file() or "__pycache__" in p.parts or is_junk(p):
++            continue
++        entries.append(f"{p.relative_to(root).as_posix()}\0{sha(p)}\n")
++    return hashlib.sha256("".join(entries).encode("utf-8")).hexdigest()
++
++
++def validate_split_rule_tree(split: dict, rule_root: Path) -> str:
++    """Require SPLIT acceptance to bind the exact tree later shipped."""
++    accepted = split.get("regulation_rule_tree_sha256")
++    if not accepted:
++        raise ValueError(
++            "SPLIT_RULE_TREE_UNBOUND: acceptance missing regulation_rule_tree_sha256"
++        )
++    current = tree_sha256(rule_root)
++    if accepted != current:
++        raise ValueError(
++            f"SPLIT_RULE_TREE_MISMATCH: accepted={accepted[:16]} current={current[:16]}"
++        )
++    return current
+ 
+ 
+ def copy_tree(src: Path, dst: Path, skip_sha: bool = True) -> list[Path]:
+@@ -135,6 +162,13 @@
+     split = json.loads(SPLIT_ACCEPT.read_text(encoding="utf-8"))
+     if split.get("verdict") != "PASS":
+         die("SPLIT_ACCEPTANCE_ABSENT", f"規則組合驗收為 {split.get('verdict')}")
++
++    # A historical PASS against tree A is not evidence for a changed tree B.
++    try:
++        current_rule_tree = validate_split_rule_tree(split, SRC_REGRULE)
++    except ValueError as e:
++        code, _, detail = str(e).partition(":")
++        die(code, detail.strip())
+ 
+     # LC-08: a package must not ship code that reads a threshold off scores whose
+     # provenance nobody checked. That mistake produced a false-positive rate five
+@@ -444,6 +478,7 @@
+                 "control": "SPLIT-A..M", "verdict": split["verdict"],
+                 "passed": f"{split['passed']}/{split['total']}",
+                 "runtime_sha256": split["runtime"]["sha256"],
++                "regulation_rule_tree_sha256": current_rule_tree,
+                 "criterion": split["criterion"],
+             },
+             "training_set": rm.get("training_set"),
