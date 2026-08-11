@@ -1,0 +1,20 @@
+{
+  "record_id": "TW-V3-FRESH-SPLIT-FALSIFICATION-01",
+  "passed": 8,
+  "total": 8,
+  "accepted_tree_sha256": "c138f57522283905ec873d7c63d50dea3d46465d38af8f21245f873913fd700e",
+  "cases": [
+    {"case":"1. independent tree identity 重算與 acceptance 完全一致","pass":true,"note":"c138f57522283905ec873d7c63d50dea3d46465d38af8f21245f873913fd700e"},
+    {"case":"2. retained module 改 1 byte → 舊 acceptance tree binding 失效","pass":true,"note":"f048454ca792a533…"},
+    {"case":"3. retained module 改 1 byte → fresh SPLIT 本身 FAIL","pass":true,"note":"exit=1, verdict=FAIL"},
+    {"case":"4. root rule_composition.py 改 1 byte → 舊 acceptance tree binding 失效","pass":true,"note":"6d9fd3606b03feee…"},
+    {"case":"5. composition 刪 FIDUCIARY_L1 → tree binding 失效","pass":true,"note":"2d905e1235dbbb5e…"},
+    {"case":"6. composition 刪 FIDUCIARY_L1 → fresh SPLIT FAIL","pass":true,"note":"exit=1, verdict=FAIL"},
+    {"case":"7. threshold 0.06 + 合法重算 module SHA → 舊 tree acceptance 失效","pass":true,"note":"bb1d8de6990c574a…"},
+    {"case":"8. threshold 0.06 + 合法重算 module SHA → SPLIT-H 仍抓到","pass":true,"note":"SPLIT-H=False, verdict=FAIL"}
+  ],
+  "NOT_CLAIMED": [
+    "Scope is TW-v3 composition closure, not every rule artifact required by the full bank runtime.",
+    "runtimetrust-severity-ladder-v1.json remains outside this tree and must be closed separately before claiming full bank-delivery rule-tree completeness."
+  ]
+}
