@@ -1,0 +1,34 @@
+{
+  "record_id": "PRODUCTION-IV-READINESS-GATE-01",
+  "formal_status": "SOFTWARE_GATE_ONLY_EXTERNAL_EVIDENCE_PENDING",
+  "source": {
+    "path": "independent_verification/production_iv_readiness.py",
+    "sha256": "6088af25045fffd2941b33758b368d5de3d0b6fc53c7b18209de9939b85a5383"
+  },
+  "local_controls": {
+    "passed": 12,
+    "total": 12,
+    "verdict": "PASS"
+  },
+  "controls": [
+    "empty manifest cannot become production ready",
+    "Phase-A mock KMS and mock witness cannot become production ready",
+    "real KMS alone remains blocked on real witness",
+    "real witness alone remains blocked on real bank KMS/HSM",
+    "both external dependencies still remain blocked if final delivery was not rebuilt",
+    "complete exact-evidence manifest is the only positive PRODUCTION_IV_READY control",
+    "private-key export is an absolute blocker",
+    "witness unanchored window above approved limit is a blocker",
+    "malformed KMS evidence digest is a blocker",
+    "LC-04 must be rerun on final delivery",
+    "witness window policy fields must be explicit typed non-negative integers",
+    "bank KMS signature verification is mandatory"
+  ],
+  "NOT_CLAIMED": [
+    "The positive unit-test manifest is synthetic and does not represent a real production deployment.",
+    "No real bank KMS/HSM Phase-B evidence exists in this record.",
+    "No real external witness Phase-B evidence exists in this record.",
+    "No final bank delivery has been rebuilt/promoted by this record.",
+    "Production independent verification is not claimed."
+  ]
+}
