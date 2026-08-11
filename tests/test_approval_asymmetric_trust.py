@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import base64, copy, json, sys, tempfile, types, unittest
+import base64, copy, hashlib, json, sys, tempfile, types, unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,6 +17,7 @@ import approval_verifier as AV
 NOW = datetime(2026, 8, 11, 7, 20, tzinfo=timezone.utc)
 LEGACY = b"legacy-approval-key"
 GOLDEN_HMAC = "base64:wJPCJ+pbWhutaqXCeqIkjNQ/MG8JCQVxcS48aKr/lG0="
+EXPECTED_SOURCE_SHA256 = "f2d4cd1cb6ff671bb3e09491fd7ca469cf3e35174f2c21012f405305f95c9ef7"
 
 class Artifact:
     source_type = "SIGNED_BUNDLE"
@@ -76,6 +77,9 @@ class ApprovalAsymmetricTrustClosure(unittest.TestCase):
         self.assertEqual(cm.exception.failures[0]["code"], code)
 
     def test_16_control_closure(self):
+        self.assertEqual(hashlib.sha256((ROOT / "approval_verifier.py").read_bytes()).hexdigest(),
+                         EXPECTED_SOURCE_SHA256)
+
         # 1 legacy HMAC bytes
         p = payload()
         p["signature"] = {"key_id": "h1", "algorithm": "HMAC-SHA256", "value": ""}
