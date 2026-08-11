@@ -1,0 +1,25 @@
+{
+  "record_id": "KMS-BINDING-PHASE-A-CLOSURE-01",
+  "formal_status": "MOCK_BINDING_CONTRACT_ONLY_NOT_BANK_HSM",
+  "canonical_receipt_signing_sha256": "abbd23a032dace402d792155f4b0ead0b9125bf09cb16522af99f92be6676dc7",
+  "phase_a_receipt_signing_sha256": "c7b50945d3051168193ae4da7183bdefa6e3ab1473566a0e21f1e6dae0d59314",
+  "patch_sha256": "e3592774da156ee5162a2d4eead2b802b8dce6bf62d95e4a9219aacc11df5dff",
+  "controls": {
+    "file_env_unchanged": "byte-equivalent Ed25519 envelopes",
+    "no_automatic_fallback": true,
+    "preflight_required": true,
+    "sign_timeout_required": true,
+    "public_key_self_verification": true,
+    "rotation_supported": true,
+    "old_key_retention_required_for_historical_verification": true,
+    "mock_cannot_claim_hsm_when_RRCA_RECEIPT_REQUIRE_HSM_1": true
+  },
+  "expected_result": "24/24 PASS",
+  "NOT_CLAIMED": [
+    "No bank KMS/HSM endpoint was contacted.",
+    "No bank private key was generated, copied, exported, or stored.",
+    "Mock KMS binding is not HSM-backed and is deliberately refused under RRCA_RECEIPT_REQUIRE_HSM=1.",
+    "Production independent verification is not claimed.",
+    "Real external witness/anchor remains unexercised."
+  ]
+}
