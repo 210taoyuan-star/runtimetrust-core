@@ -1,0 +1,256 @@
+--- receipt_signing.py
++++ receipt_signing.py
+@@ -45,8 +45,10 @@
+ import hashlib
+ import json
+ import os
++import queue
++import threading
+ from dataclasses import dataclass
+-from typing import Optional
++from typing import Optional, Protocol
+ 
+ SPEC_VERSION = "runtimetrust-receipt-v1"
+ ALGORITHMS = ("Ed25519", "ECDSA-P256-SHA256")
+@@ -84,6 +86,49 @@
+     public_pem: str
+ 
+ 
++class KMSBindingError(RuntimeError):
++    """Named bank-adapter error; normalized before it leaves Signer."""
++
++    def __init__(self, code: str, detail: str = ""):
++        self.code = str(code)
++        self.detail = str(detail)
++        super().__init__(f"{self.code}: {self.detail}")
++
++
++class KMSBinding(Protocol):
++    """Bank-owned binding. No private-key bytes cross this interface.
++
++    The binding is configured with the bank's stable alias/key reference.
++    ``key_id`` returned here is the receipt-spec canonical public-key id
++    (first 16 hex of SHA-256 over SubjectPublicKeyInfo DER), not a secret and
++    not necessarily the bank's provider-specific ARN/version identifier.
++
++    Rotation is supported by allowing ``sign`` to return a different immutable
++    key_id than the one observed at preflight; Signer then fetches and
++    self-verifies against that exact public key before emitting the receipt.
++    """
++
++    hsm_backed: bool
++
++    def preflight(self) -> PublicKeyRef:
++        """Confirm endpoint/alias/access and return the currently active public key."""
++
++    def sign(self, record_hash_bytes: bytes) -> tuple[str, str, bytes]:
++        """Return (algorithm, canonical_key_id, signature_bytes)."""
++
++    def public_key(self, key_id: str) -> PublicKeyRef:
++        """Return the public key for an immutable canonical key_id."""
++
++
++_ALLOWED_KMS_BINDING_CODES = {
++    "KMS_KEY_NOT_FOUND",
++    "KMS_ACCESS_DENIED",
++    "KMS_UNAVAILABLE",
++    "KMS_RATE_LIMITED",
++    "KMS_BINDING_ERROR",
++}
++
++
+ def _require_hsm_ok(provider: str) -> None:
+     if os.getenv("RRCA_RECEIPT_REQUIRE_HSM") == "1" and provider != "kms":
+         raise SigningError(
+@@ -95,12 +140,25 @@
+ class Signer:
+     """Signs a record hash. Holds no key material of its own for the kms path."""
+ 
+-    def __init__(self, provider: Optional[str] = None):
++    def __init__(self, provider: Optional[str] = None,
++                 kms_binding: Optional[KMSBinding] = None,
++                 kms_timeout_ms: Optional[int] = None):
+         self.provider = (provider or os.getenv("RRCA_RECEIPT_KEY_PROVIDER")
+                          or "file").lower()
+         _require_hsm_ok(self.provider)
+         self._priv = None
+         self._pub_ref: Optional[PublicKeyRef] = None
++        self._kms = kms_binding
++        raw_timeout = (str(kms_timeout_ms) if kms_timeout_ms is not None
++                       else os.getenv("RRCA_RECEIPT_KMS_TIMEOUT_MS", "2000"))
++        try:
++            self._kms_timeout_ms = int(raw_timeout)
++        except (TypeError, ValueError):
++            raise SigningError(
++                f"KMS_TIMEOUT_INVALID: RRCA_RECEIPT_KMS_TIMEOUT_MS={raw_timeout!r}")
++        if self._kms_timeout_ms <= 0:
++            raise SigningError(
++                f"KMS_TIMEOUT_INVALID: timeout_ms={self._kms_timeout_ms}")
+         self._load()
+ 
+     # -- loading ----------------------------------------------------------
+@@ -120,13 +178,147 @@
+                 raise SigningError("KEY_ENV_NOT_SET: RRCA_RECEIPT_PRIVATE_KEY_PEM")
+             self._priv = serialization.load_pem_private_key(pem.encode(), password=None)
+         elif self.provider == "kms":
+-            raise SigningError(
+-                "KMS_PROVIDER_NOT_IMPLEMENTED: 銀行端 KMS/HSM 簽章介面需由銀行提供。"
+-                "本模組定義的契約為 sign(record_hash_bytes) -> (algorithm, key_id, signature);"
+-                "RUNTIMETRUST 不實作也不代管任何金鑰。")
++            if self._kms is None:
++                raise SigningError(
++                    "KMS_BINDING_NOT_CONFIGURED: provider=kms 需要銀行提供的 "
++                    "KMSBinding；不會 fallback 到 file/env。")
++            if (os.getenv("RRCA_RECEIPT_REQUIRE_HSM") == "1"
++                    and getattr(self._kms, "hsm_backed", False) is not True):
++                raise SigningError(
++                    "KMS_BINDING_NOT_HSM_BACKED: RRCA_RECEIPT_REQUIRE_HSM=1 "
++                    "但 binding 未宣告 hsm_backed=True")
++            ref = self._kms_call(
++                "preflight", self._kms.preflight,
++                timeout_code="KMS_PREFLIGHT_TIMEOUT",
++                failure_code="KMS_PREFLIGHT_FAILED")
++            self._pub_ref = self._validate_public_ref(ref)
++            return
+         else:
+             raise SigningError(f"UNKNOWN_PROVIDER: {self.provider}(file | env | kms)")
+         self._pub_ref = self._public_ref()
++
++    def _kms_call(self, label: str, fn, *, timeout_code: str,
++                  failure_code: str):
++        """Bound a bank adapter call without ever substituting a local signer.
++
++        Bank adapters should also configure transport-level timeouts. This
++        daemon-thread wall-clock guard is the second boundary: the decision path
++        gets a named refusal instead of waiting forever.
++        """
++        q = queue.Queue(maxsize=1)
++
++        def run():
++            try:
++                q.put((True, fn()))
++            except BaseException as exc:  # adapter boundary: normalize below
++                q.put((False, exc))
++
++        threading.Thread(target=run, daemon=True,
++                         name=f"rrca-kms-{label}").start()
++        try:
++            ok, value = q.get(timeout=self._kms_timeout_ms / 1000.0)
++        except queue.Empty:
++            raise SigningError(
++                f"{timeout_code}: {label} exceeded {self._kms_timeout_ms} ms")
++        if ok:
++            return value
++        if isinstance(value, KMSBindingError):
++            code = (value.code if value.code in _ALLOWED_KMS_BINDING_CODES
++                    else "KMS_BINDING_ERROR")
++            raise SigningError(f"{code}: {value.detail}")
++        raise SigningError(
++            f"{failure_code}: {type(value).__name__}: {value}")
++
++    @staticmethod
++    def _validate_public_ref(ref) -> PublicKeyRef:
++        from cryptography.hazmat.primitives import serialization
++        from cryptography.hazmat.primitives.asymmetric import ec, ed25519
++
++        if not isinstance(ref, PublicKeyRef):
++            raise SigningError(
++                f"KMS_PUBLIC_KEY_RESPONSE_INVALID: {type(ref).__name__}")
++        if ref.algorithm not in ALGORITHMS:
++            raise SigningError(
++                f"KMS_ALGORITHM_UNSUPPORTED: {ref.algorithm!r}")
++        try:
++            pub = serialization.load_pem_public_key(ref.public_pem.encode())
++        except Exception as exc:
++            raise SigningError(
++                f"KMS_PUBLIC_KEY_INVALID: {type(exc).__name__}: {exc}")
++        if ref.algorithm == "Ed25519":
++            if not isinstance(pub, ed25519.Ed25519PublicKey):
++                raise SigningError(
++                    "KMS_PUBLIC_KEY_ALGORITHM_MISMATCH: expected Ed25519")
++        else:
++            if not isinstance(pub, ec.EllipticCurvePublicKey):
++                raise SigningError(
++                    "KMS_PUBLIC_KEY_ALGORITHM_MISMATCH: expected EC P-256")
++            if pub.curve.name != "secp256r1":
++                raise SigningError(
++                    f"KMS_PUBLIC_KEY_ALGORITHM_MISMATCH: curve={pub.curve.name}")
++        der = pub.public_bytes(serialization.Encoding.DER,
++                               serialization.PublicFormat.SubjectPublicKeyInfo)
++        canonical_key_id = hashlib.sha256(der).hexdigest()[:16]
++        if ref.key_id != canonical_key_id:
++            raise SigningError(
++                f"KMS_KEY_ID_MISMATCH: declared={ref.key_id!r} "
++                f"derived={canonical_key_id!r}")
++        return ref
++
++    @staticmethod
++    def _verify_kms_signature(ref: PublicKeyRef, msg: bytes,
++                              signature: bytes) -> None:
++        from cryptography.exceptions import InvalidSignature
++        from cryptography.hazmat.primitives import hashes, serialization
++        from cryptography.hazmat.primitives.asymmetric import ec
++
++        pub = serialization.load_pem_public_key(ref.public_pem.encode())
++        try:
++            if ref.algorithm == "Ed25519":
++                pub.verify(signature, msg)
++            else:
++                pub.verify(signature, msg, ec.ECDSA(hashes.SHA256()))
++        except InvalidSignature:
++            raise SigningError(
++                "KMS_SIGNATURE_INVALID: bank binding returned a signature "
++                "that does not verify against the returned key_id/public key")
++
++    def _kms_sign(self, msg: bytes) -> tuple[PublicKeyRef, bytes]:
++        assert self._kms is not None
++        result = self._kms_call(
++            "sign", lambda: self._kms.sign(msg),
++            timeout_code="KMS_SIGN_TIMEOUT",
++            failure_code="KMS_SIGN_FAILED")
++        if (not isinstance(result, tuple) or len(result) != 3):
++            raise SigningError(
++                f"KMS_SIGN_RESPONSE_INVALID: expected 3-tuple, got "
++                f"{type(result).__name__}")
++        algorithm, key_id, signature = result
++        if algorithm not in ALGORITHMS:
++            raise SigningError(
++                f"KMS_ALGORITHM_UNSUPPORTED: {algorithm!r}")
++        if not isinstance(key_id, str) or not key_id:
++            raise SigningError(
++                f"KMS_SIGN_RESPONSE_INVALID: key_id={key_id!r}")
++        if not isinstance(signature, bytes) or not signature:
++            raise SigningError(
++                "KMS_SIGN_RESPONSE_INVALID: signature must be non-empty bytes")
++
++        ref = self._kms_call(
++            "public_key", lambda: self._kms.public_key(key_id),
++            timeout_code="KMS_PUBLIC_KEY_TIMEOUT",
++            failure_code="KMS_PUBLIC_KEY_FETCH_FAILED")
++        ref = self._validate_public_ref(ref)
++        if ref.algorithm != algorithm:
++            raise SigningError(
++                f"KMS_ALGORITHM_MISMATCH: sign={algorithm!r} "
++                f"public_key={ref.algorithm!r}")
++        if ref.key_id != key_id:
++            raise SigningError(
++                f"KMS_KEY_ID_MISMATCH: sign={key_id!r} "
++                f"public_key={ref.key_id!r}")
++        self._verify_kms_signature(ref, msg, signature)
++        return ref, signature
+ 
+     def _algorithm(self) -> str:
+         from cryptography.hazmat.primitives.asymmetric import ed25519, ec
+@@ -168,7 +360,11 @@
+         from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+         rh = record_hash(record, seq, prev_hash)
+         msg = rh.encode("ascii")
+-        if isinstance(self._priv, ed25519.Ed25519PrivateKey):
++        if self.provider == "kms":
++            ref, sig = self._kms_sign(msg)
++            # Rotation-safe: update only after the new key has self-verified.
++            self._pub_ref = ref
++        elif isinstance(self._priv, ed25519.Ed25519PrivateKey):
+             sig = self._priv.sign(msg)
+         else:
+             sig = self._priv.sign(msg, ec.ECDSA(hashes.SHA256()))
