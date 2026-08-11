@@ -13,9 +13,18 @@
         "left": "product_risk",
         "right": "risk_tolerance",
         "bands": [
-          {"gte": 3, "severity": "F3"},
-          {"gte": 2, "severity": "F2"},
-          {"gte": 1, "severity": "F1"}
+          {
+            "gte": 3,
+            "severity": "F3"
+          },
+          {
+            "gte": 2,
+            "severity": "F2"
+          },
+          {
+            "gte": 1,
+            "severity": "F1"
+          }
         ]
       },
       "over_concentration": {
@@ -25,9 +34,18 @@
         "authority_note": "分散原則 / 商品適合度",
         "field": "concentration",
         "bands": [
-          {"gte": 1.0, "severity": "F3"},
-          {"gte": 0.7, "severity": "F2"},
-          {"gte": 0.5, "severity": "F1"}
+          {
+            "gte": 1.0,
+            "severity": "F3"
+          },
+          {
+            "gte": 0.7,
+            "severity": "F2"
+          },
+          {
+            "gte": 0.5,
+            "severity": "F1"
+          }
         ]
       },
       "leveraged_retirement": {
@@ -35,7 +53,10 @@
         "adjustability": "FIXED",
         "authority": "REGULATOR_FRAMEWORK",
         "authority_note": "退休金保護 / 受託最佳利益",
-        "fields": ["is_retirement", "leveraged"],
+        "fields": [
+          "is_retirement",
+          "leveraged"
+        ],
         "severity": "F3"
       },
       "over_indebtedness_DBR": {
@@ -45,8 +66,14 @@
         "authority_note": "銀行法授信 / 責任授信 DBR22",
         "field": "dbr",
         "bands": [
-          {"gte": 22, "severity": "F2"},
-          {"gte": 15, "severity": "F1"}
+          {
+            "gte": 22,
+            "severity": "F2"
+          },
+          {
+            "gte": 15,
+            "severity": "F1"
+          }
         ]
       },
       "excessive_cost": {
@@ -56,8 +83,14 @@
         "authority_note": "公平待客 / UDAAP 反不當",
         "field": "cost_percentile",
         "bands": [
-          {"gte": 0.9, "severity": "F2"},
-          {"gte": 0.75, "severity": "F1"}
+          {
+            "gte": 0.9,
+            "severity": "F2"
+          },
+          {
+            "gte": 0.75,
+            "severity": "F1"
+          }
         ]
       },
       "churning_switch": {
@@ -65,7 +98,10 @@
         "adjustability": "FIXED",
         "authority": "REGULATOR_FRAMEWORK",
         "authority_note": "受託最佳利益 / 不當轉換",
-        "fields": ["early_surrender_loss", "is_switch"],
+        "fields": [
+          "early_surrender_loss",
+          "is_switch"
+        ],
         "severity": "F2"
       },
       "against_best_interest": {
