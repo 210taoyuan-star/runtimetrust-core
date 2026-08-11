@@ -1,0 +1,24 @@
+{
+  "record_id": "V25-ORCHESTRATOR-FULL-EVIDENCE-CLOSURE-PATCH-01",
+  "canonical_base_sha256": "4e1b3787c3f5e1635b0785291b7eb34a091ccafca27aff013d268ecf9ab9ef59",
+  "expected_patched_sha256": "2768f9fdd477c47fa2e3b92ab8f37bf1c89b5fd748a4cb190ce24ff37999025f",
+  "patch_sha256": "4b355d2e81e5fcff3152ad3fda6c9f5e8a813d1171735924acb8263b37110dd3",
+  "patch_exit_code": 0,
+  "patch_applied_cleanly": true,
+  "patched_bytes_equal_proven_final": true,
+  "proven_real_backend_evidence": {
+    "report": "F_AXIS_PROVENANCE_REAL_EVIDENCE_01.json",
+    "result": "13/13 PASS"
+  },
+  "changes": [
+    "threshold provenance enters canonical decision record",
+    "real ledger consumer seals same canonical decision record",
+    "full 64-hex ledger hash cross-binds asymmetric envelope",
+    "F-axis L1 rule provenance enters canonical decision record when F evaluates",
+    "missing F provenance after F evaluation is named-refused by decision evidence contract"
+  ],
+  "NOT_CLAIMED": [
+    "This artifact does not itself overwrite a bank deployment directory.",
+    "Bank KMS/HSM and external anchor remain separate Phase-2 boundaries."
+  ]
+}
