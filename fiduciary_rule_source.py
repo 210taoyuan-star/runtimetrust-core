@@ -32,6 +32,7 @@ CODES = (
     "RULE_KIND_UNKNOWN",
     "RULE_ADJUSTABILITY_NOT_FIXED",
     "RULE_AUTHORITY_INVALID",
+    "RULE_AUTHORITY_NOTE_MISSING",
     "RULE_BANDS_INVALID",
 )
 
@@ -117,6 +118,10 @@ def _validate_rule(rule_id: str, rule: dict) -> dict:
     if rule.get("authority") != "REGULATOR_FRAMEWORK":
         _die("RULE_AUTHORITY_INVALID",
              f"{rule_id}: authority={rule.get('authority')!r}")
+    note = rule.get("authority_note")
+    if not isinstance(note, str) or not note.strip():
+        _die("RULE_AUTHORITY_NOTE_MISSING",
+             f"{rule_id}: authority_note must be a non-empty string")
     kind = rule.get("kind")
     if kind not in ALLOWED_KINDS:
         _die("RULE_KIND_UNKNOWN", f"{rule_id}: {kind!r}")
@@ -138,8 +143,10 @@ def _validate_rule(rule_id: str, rule: dict) -> dict:
         if not rule.get("field") or rule.get("severity") not in ("F1", "F2", "F3"):
             _die("RULE_UNKNOWN", f"{rule_id}: flag requires field + severity")
     elif kind == "amplifier_any":
-        if not rule.get("age_field") or not isinstance(rule.get("age_gte"), (int, float)):
-            _die("RULE_UNKNOWN", f"{rule_id}: amplifier requires age_field/age_gte")
+        age_gte = rule.get("age_gte")
+        if (not rule.get("age_field") or isinstance(age_gte, bool)
+                or not isinstance(age_gte, (int, float))):
+            _die("RULE_UNKNOWN", f"{rule_id}: amplifier requires numeric age_field/age_gte")
         if not rule.get("flag_field"):
             _die("RULE_UNKNOWN", f"{rule_id}: amplifier requires flag_field")
         if rule.get("min_base_severity") not in ("F1", "F2", "F3"):
