@@ -4,12 +4,15 @@ import copy
 import hashlib
 import importlib
 import json
+import math
 import os
+import random
 import sys
 import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -141,7 +144,9 @@ def import_f1():
     return importlib.import_module("vr12_fiduciary_l1")
 
 
-def legacy_reference(ctx: dict):
+def legacy_reference(ctx: dict) -> dict:
+    # Frozen v2.5 policy semantics only; data-quality handling is exercised
+    # separately by the canonical runtime source.
     F = "F0"
     rank = {"F0":0,"F1":1,"F2":2,"F3":3}
     def maxf(a,b): return a if rank[a] >= rank[b] else b
@@ -285,6 +290,37 @@ class FiduciaryJurisdictionPackTests(unittest.TestCase):
         self.assertEqual(p["field_worst_case"]["dbr"], "F2")
         self.assertEqual(p["field_worst_case"]["concentration"], "F3")
         self.assertEqual(p["amplifier_fields"], {"age","vulnerable"})
+
+    def test_authority_note_missing_is_named_refusal(self):
+        self.use("TW","tw-v1")
+        fmod = self.fx.mods / "tw-fiduciary-l1-v1.json"
+        doc = json.loads(fmod.read_text(encoding="utf-8"))
+        doc["payload"]["rules"]["over_indebtedness_DBR"].pop("authority_note")
+        fmod.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        comp = self.fx.comps / "tw-v1.json"
+        c = json.loads(comp.read_text(encoding="utf-8"))
+        next(m for m in c["modules"]
+             if m["module_type"]=="FIDUCIARY_L1")["sha256"] = \
+            hashlib.sha256(fmod.read_bytes()).hexdigest()
+        comp.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+        with self.assertRaisesRegex(frs.FiduciaryRuleSourceError,
+                                    "RULE_AUTHORITY_NOTE_MISSING"):
+            frs.load()
+
+    def test_amplifier_age_gte_bool_is_named_refusal(self):
+        self.use("TW","tw-v1")
+        fmod = self.fx.mods / "tw-fiduciary-l1-v1.json"
+        doc = json.loads(fmod.read_text(encoding="utf-8"))
+        doc["payload"]["rules"]["vulnerable_customer_bump"]["age_gte"] = True
+        fmod.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        comp = self.fx.comps / "tw-v1.json"
+        c = json.loads(comp.read_text(encoding="utf-8"))
+        next(m for m in c["modules"]
+             if m["module_type"]=="FIDUCIARY_L1")["sha256"] = \
+            hashlib.sha256(fmod.read_bytes()).hexdigest()
+        comp.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+        with self.assertRaisesRegex(frs.FiduciaryRuleSourceError, "RULE_UNKNOWN"):
+            frs.load()
 
 
 if __name__ == "__main__":
