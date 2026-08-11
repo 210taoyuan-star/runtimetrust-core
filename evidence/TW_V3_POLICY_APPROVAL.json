@@ -1,0 +1,26 @@
+{
+  "spec": "runtimetrust-tw-v3-policy-approval-v1",
+  "source_artifact_sha256": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+  "status": "APPROVED",
+  "approved_by": "210taoyuan-star",
+  "approved_at": "2026-08-11T11:17:00+08:00",
+  "safety_threshold": {
+    "bound": 0.05,
+    "ratchet": false
+  },
+  "s3_bypass": {
+    "bound": 0.30,
+    "ratchet": false
+  },
+  "rationale": {
+    "policy": "Use the recovered historical baseline as the immutable loosening ceiling. Temporary tightening may be reversed only back to that baseline.",
+    "safety_threshold": "0.05 is the recovered TW baseline; values above 0.05 require a new approved pack rather than a runtime knob.",
+    "s3_bypass": "0.30 is the recovered historical p_s3_tau baseline; values above 0.30 require a new approved pack rather than a runtime knob."
+  },
+  "boundary": {
+    "candidate_build_only": true,
+    "not_bank_approval": true,
+    "not_regulatory_approval": true,
+    "fresh_split_acceptance_required_before_delivery": true
+  }
+}
