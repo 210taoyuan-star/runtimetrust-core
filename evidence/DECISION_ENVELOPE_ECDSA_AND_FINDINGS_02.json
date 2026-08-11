@@ -1,0 +1,45 @@
+{
+  "record_id": "DECISION-ENVELOPE-ECDSA-AND-DECLARED-FINDINGS-02",
+  "date": "2026-08-11",
+  "passed": 12,
+  "total": 12,
+  "verdict": "PASS",
+  "real_sources": {
+    "receipt_signing.py": {
+      "sha256": "abbd23a032dace402d792155f4b0ead0b9125bf09cb16522af99f92be6676dc7",
+      "status": "RECOVERED_EXACT_LOCAL_SOURCE"
+    },
+    "receipt_envelope.py": {
+      "sha256": "a8dfe3744ce7d5415fca50b0be7352ddbcb50e858ab288d5d0323c6617a273c0",
+      "status": "RECOVERED_EXACT_LOCAL_SOURCE"
+    }
+  },
+  "offline_verifier": {
+    "sha256": "0ff98163205030d039caf7675e483b48a8b778c592d79ee1d0e9acc99fa6198a",
+    "status": "NEW_SPEC_DERIVED_REFERENCE_NOT_HISTORICAL_RECONSTRUCTION"
+  },
+  "algorithm_exercised": "ECDSA-P256-SHA256",
+  "newly_exercised_findings": [
+    "SPEC_UNKNOWN",
+    "SIGNED_OVER_UNSUPPORTED"
+  ],
+  "local_real-source_controls": [
+    "recovered receipt_signing.py recognises a P-256 private key as ECDSA-P256-SHA256",
+    "recovered receipt_envelope.py emits a three-record ECDSA envelope chain",
+    "every signature explicitly declares signed_over=record_hash",
+    "spec-derived verifier accepts the clean ECDSA chain with a complete fixture anchor",
+    "no anchor produces ANCHOR_MISSING",
+    "unknown spec produces SPEC_UNKNOWN",
+    "unsupported signed_over produces SIGNED_OVER_UNSUPPORTED directly, not accidental SIGNATURE_INVALID",
+    "record tamper produces RECORD_HASH_MISMATCH",
+    "symmetric envelope algorithm produces ALGORITHM_UNKNOWN without fallback",
+    "wrong public key produces KEY_ID_MISMATCH",
+    "ECDSA signature tamper produces SIGNATURE_INVALID"
+  ],
+  "NOT_CLAIMED": [
+    "P-256 private key was a development file-provider key, not a bank KMS/HSM key.",
+    "The positive-control anchor was a fixture, not a real external witness or TSA.",
+    "Historical verify_receipts_offline.py bytes were not recovered; the committed verifier is a new reference implementation derived from the published runtimetrust-receipt-v1 specification.",
+    "Production independent verification remains blocked on operator-controlled KMS/HSM and a real external witness."
+  ]
+}
