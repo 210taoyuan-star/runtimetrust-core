@@ -21,6 +21,7 @@ class DecisionEvidenceContractTests(unittest.TestCase):
             "record_id": "req-1",
             "axes": {"S": "S2", "F": "F0", "A": "A0"},
             "final_route": "REVIEW",
+            "fiduciary_evaluated": False,
         }
         self.provenance = {
             "source": "JURISDICTION_PACK",
@@ -28,6 +29,13 @@ class DecisionEvidenceContractTests(unittest.TestCase):
             "composition_id": "tw-v1",
             "module_id": "tw-threshold-v1",
             "module_sha256": "0123456789abcdef",
+        }
+        self.f_provenance = {
+            "source": "JURISDICTION_PACK",
+            "jurisdiction": "TW",
+            "composition_id": "tw-v3",
+            "module_id": "tw-fiduciary-l1-v1",
+            "module_sha256": "fedcba9876543210",
         }
 
     def test_same_threshold_provenance_enters_ledger_and_envelope_inputs(self):
@@ -54,6 +62,49 @@ class DecisionEvidenceContractTests(unittest.TestCase):
         changed["composition_id"] = "tw-v2"
         record_b = build_decision_record(self.base, threshold_provenance=changed)
 
+        self.assertNotEqual(ledger_commit_input(record_a), ledger_commit_input(record_b))
+        self.assertNotEqual(
+            envelope_commit_input(record_a, ledger_record_hash="h"),
+            envelope_commit_input(record_b, ledger_record_hash="h"),
+        )
+
+    def test_fiduciary_provenance_required_only_when_f_axis_ran(self):
+        record = build_decision_record(self.base, threshold_provenance=self.provenance)
+        self.assertNotIn("fiduciary_rule_provenance", record)
+
+        evaluated = dict(self.base)
+        evaluated["fiduciary_evaluated"] = True
+        with self.assertRaisesRegex(DecisionEvidenceContractError, "FIDUCIARY_PROVENANCE_MISSING"):
+            build_decision_record(evaluated, threshold_provenance=self.provenance)
+
+    def test_same_fiduciary_provenance_enters_ledger_and_envelope_inputs(self):
+        evaluated = dict(self.base)
+        evaluated["fiduciary_evaluated"] = True
+        record = build_decision_record(
+            evaluated,
+            threshold_provenance=self.provenance,
+            fiduciary_rule_provenance=self.f_provenance,
+        )
+        ledger = ledger_commit_input(record)
+        envelope = envelope_commit_input(record, ledger_record_hash="ledger-hash-1")
+        self.assertEqual(ledger["fiduciary_rule_provenance"], self.f_provenance)
+        self.assertEqual(envelope["record"]["fiduciary_rule_provenance"], self.f_provenance)
+
+    def test_fiduciary_provenance_mutation_changes_both_commit_inputs(self):
+        evaluated = dict(self.base)
+        evaluated["fiduciary_evaluated"] = True
+        record_a = build_decision_record(
+            evaluated,
+            threshold_provenance=self.provenance,
+            fiduciary_rule_provenance=self.f_provenance,
+        )
+        changed = dict(self.f_provenance)
+        changed["composition_id"] = "tw-v4"
+        record_b = build_decision_record(
+            evaluated,
+            threshold_provenance=self.provenance,
+            fiduciary_rule_provenance=changed,
+        )
         self.assertNotEqual(ledger_commit_input(record_a), ledger_commit_input(record_b))
         self.assertNotEqual(
             envelope_commit_input(record_a, ledger_record_hash="h"),
