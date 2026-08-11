@@ -17,6 +17,7 @@ class TwV3BuilderTests(unittest.TestCase):
         doc = {
             "spec": b.APPROVAL_SPEC,
             "source_artifact_sha256": b.EXPECTED_SOURCE_SHA256,
+            "status": "APPROVED",
             "approved_by": "TEST_ONLY",
             "approved_at": "2099-01-01T00:00:00Z",
             "safety_threshold": {"bound": 0.20, "ratchet": False},
@@ -31,6 +32,13 @@ class TwV3BuilderTests(unittest.TestCase):
     def test_recovered_source_identity_is_exact(self):
         self.assertEqual(b.sha256(SOURCE), b.EXPECTED_SOURCE_SHA256)
         self.assertEqual(b.sha256(BASE), b.EXPECTED_BASE_TW_V2_SHA256)
+
+    def test_proposed_status_refuses(self):
+        with tempfile.TemporaryDirectory() as d:
+            td=Path(d)
+            p=self.approval(td, status="PROPOSED")
+            with self.assertRaisesRegex(b.TwV3BuildError, "APPROVAL_NOT_APPROVED"):
+                b.load_approval(p, b.EXPECTED_SOURCE_SHA256)
 
     def test_missing_signoff_refuses(self):
         with tempfile.TemporaryDirectory() as d:
