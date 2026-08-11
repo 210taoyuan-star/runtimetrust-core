@@ -1,0 +1,34 @@
+{
+  "record_id": "F-AXIS-PROVENANCE-REAL-EVIDENCE-01",
+  "passed": 13,
+  "total": 13,
+  "orchestrator_original_sha256": "b727083cb94d0fe49fe5f712d98d5d9b02036e026a85141bd5e1a0ae7aaf3c86",
+  "orchestrator_patched_sha256": "42cb43b09771bafdfa1ca39ea1be00c041f9e525771fa39d21bc563c3892c215",
+  "components": [
+    "real audit_integrity.py",
+    "real receipt_envelope.py",
+    "real receipt_signing.py",
+    "updated decision_evidence_contract semantics",
+    "updated ledger_evidence_consumer semantics"
+  ],
+  "NOT_CLAIMED": [
+    "Business-axis S/F/A modules were stubbed to isolate the evidence boundary.",
+    "No bank KMS/HSM or external anchor was used.",
+    "The orchestrator patch remains a candidate patch until applied to the canonical runtime tree."
+  ],
+  "cases": [
+    {"case": "1. F-axis decision produced", "pass": true, "note": ""},
+    {"case": "2. fiduciary_evaluated=true", "pass": true, "note": ""},
+    {"case": "3. decision carries exact fiduciary provenance", "pass": true, "note": ""},
+    {"case": "4. ledger carries exact fiduciary provenance", "pass": true, "note": ""},
+    {"case": "5. envelope carries exact fiduciary provenance", "pass": true, "note": ""},
+    {"case": "6. threshold provenance remains present in both chains", "pass": true, "note": ""},
+    {"case": "7. envelope cross-binds full ledger hash", "pass": true, "note": ""},
+    {"case": "8. real ledger verify PASS", "pass": true, "note": ""},
+    {"case": "9. real Ed25519 envelope verifies", "pass": true, "note": ""},
+    {"case": "10. fiduciary provenance mutation changes envelope commitment", "pass": true, "note": ""},
+    {"case": "11. no-F path remains valid", "pass": true, "note": ""},
+    {"case": "12. no-F path does not fabricate fiduciary provenance", "pass": true, "note": ""},
+    {"case": "13. F ran but provenance absent → named refusal", "pass": true, "note": "FIDUCIARY_PROVENANCE_MISSING"}
+  ]
+}
