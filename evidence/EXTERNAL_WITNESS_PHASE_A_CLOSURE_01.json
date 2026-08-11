@@ -1,0 +1,29 @@
+{
+  "record_id": "EXTERNAL-WITNESS-PHASE-A-CLOSURE-01",
+  "formal_status": "MOCK_WITNESS_CONTRACT_ONLY_NOT_REAL_EXTERNAL_WITNESS",
+  "scope": "software seam, response validation, timeout/refusal behavior, and offline-verifier anchor-shape compatibility",
+  "contract": {
+    "preflight": "preflight() -> WitnessRef",
+    "anchor": "anchor(record_hash, seq) -> AnchorReceipt",
+    "verify": "verify(AnchorReceipt) -> bool",
+    "production_requirement": "require_external=true"
+  },
+  "controls": {
+    "no_binding_no_local_fallback": true,
+    "mock_cannot_masquerade_as_external": true,
+    "exact_record_hash_and_seq_required": true,
+    "timezone_anchored_at_required": true,
+    "non_empty_provider_evidence_required": true,
+    "provider_proof_must_verify": true,
+    "preflight_anchor_verify_timeouts_named": true,
+    "offline_verifier_mapping_compatible": true,
+    "stale_anchor_window_detectable": true
+  },
+  "expected_result": "20/20 PASS",
+  "NOT_CLAIMED": [
+    "No real TSA, transparency log, bank witness, or third-party witness endpoint was contacted.",
+    "Mock witness uses require_external=false only for Phase-A contract testing.",
+    "No legal timestamp or third-party availability/trustworthiness claim is made.",
+    "Production independent verification remains blocked until a real external witness and bank KMS/HSM Phase B are exercised."
+  ]
+}
