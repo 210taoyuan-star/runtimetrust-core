@@ -9,10 +9,9 @@ If the receipt cannot be produced, the caller does not receive a new effective
 threshold. Rejected proposals are also sealed and receipted so refusal history
 cannot disappear.
 
-This module does not mutate jurisdiction pack bytes. FIXED thresholds remain
-pack-replacement-only. For BOUNDED/FREE thresholds, the returned effective
-Threshold object is the only value this coordinator authorizes the caller to
-activate.
+Restart state is derived by replaying a *verified* signed receipt chain. There is
+no second mutable settings file that can silently disagree with the evidence.
+FIXED thresholds remain pack-replacement-only.
 """
 from __future__ import annotations
 
@@ -38,6 +37,14 @@ CODES = (
     "ENVELOPE_SINK_INVALID",
     "CHANGE_RECEIPT_REQUIRED",
     "CHANGE_ENVELOPE_WRITE_FAILED",
+    "VERIFIER_REQUIRED",
+    "CHANGE_RECEIPT_CHAIN_INVALID",
+    "CHANGE_REPLAY_RECORD_INVALID",
+    "CHANGE_REPLAY_PROVENANCE_MISMATCH",
+    "CHANGE_REPLAY_DUPLICATE_ID",
+    "CHANGE_REPLAY_THRESHOLD_UNKNOWN",
+    "CHANGE_REPLAY_STATE_MISMATCH",
+    "CHANGE_REPLAY_REVIEW_MISMATCH",
 )
 
 
@@ -137,7 +144,7 @@ def emit_threshold_change(*, change_id: str, threshold: tc.Threshold,
 
     REJECTED: refusal receipt exists, threshold is unchanged.
     APPLIED: review accepted and signed receipt exists; caller may activate the
-             returned `effective_threshold`.
+             returned ``effective_threshold``.
 
     Receipt/signing failure raises and returns no effective change.
     """
@@ -198,3 +205,88 @@ def emit_threshold_change(*, change_id: str, threshold: tc.Threshold,
         "receipt_record_hash": envelope.get("record_hash"),
         "envelope": envelope,
     }
+
+
+def _require_verified_chain(envelopes: list[dict], verify_chain: Any) -> None:
+    """Require an external cryptographic verifier; never trust raw JSON by default."""
+    if not callable(verify_chain):
+        _die("VERIFIER_REQUIRED",
+             "restart replay requires a verifier for the signed envelope chain")
+    try:
+        verdict = verify_chain(envelopes)
+    except Exception as exc:  # noqa: BLE001
+        _die("CHANGE_RECEIPT_CHAIN_INVALID",
+             f"verifier raised {type(exc).__name__}: {exc}")
+    ok = verdict.get("ok") if isinstance(verdict, Mapping) else bool(verdict)
+    if ok is not True:
+        _die("CHANGE_RECEIPT_CHAIN_INVALID", f"verifier verdict={verdict!r}")
+
+
+def replay_effective_thresholds(*, base_thresholds: Mapping[str, tc.Threshold],
+                                envelopes: list[dict],
+                                threshold_provenance: Mapping[str, Any],
+                                verify_chain: Any) -> dict[str, tc.Threshold]:
+    """Reconstruct effective adjustable thresholds from verified signed receipts.
+
+    The jurisdiction pack is the immutable baseline. Only a cryptographically
+    verified `THRESHOLD_CHANGE_REVIEW` envelope whose stored review recomputes
+    against the current replay state may advance an effective value. Rejected
+    receipts remain history but do not change state.
+
+    Pack replacement starts a new overlay baseline: every replayed change must
+    carry exactly the supplied threshold provenance.
+    """
+    _require_verified_chain(envelopes, verify_chain)
+    expected_provenance = _require_provenance(threshold_provenance)
+    current = dict(base_thresholds)
+    seen_ids: set[str] = set()
+
+    for envelope in envelopes:
+        if not isinstance(envelope, Mapping):
+            _die("CHANGE_REPLAY_RECORD_INVALID", "envelope is not a mapping")
+        record = envelope.get("record")
+        if not isinstance(record, Mapping):
+            _die("CHANGE_REPLAY_RECORD_INVALID", "envelope.record is not a mapping")
+        if record.get("record_type") != "THRESHOLD_CHANGE_REVIEW":
+            continue
+
+        if record.get("threshold_provenance") != expected_provenance:
+            _die("CHANGE_REPLAY_PROVENANCE_MISMATCH",
+                 f"change {record.get('record_id')} belongs to a different pack baseline")
+
+        change_id = str(record.get("record_id", ""))
+        if not change_id:
+            _die("CHANGE_REPLAY_RECORD_INVALID", "change record has no record_id")
+        if change_id in seen_ids:
+            _die("CHANGE_REPLAY_DUPLICATE_ID", change_id)
+        seen_ids.add(change_id)
+
+        name = record.get("threshold_name")
+        if name not in current:
+            _die("CHANGE_REPLAY_THRESHOLD_UNKNOWN", f"{name!r}")
+        before = current[name]
+        if record.get("before") != before.describe():
+            _die("CHANGE_REPLAY_STATE_MISMATCH",
+                 f"{change_id}: stored before state does not match replay state for {name}")
+
+        try:
+            recomputed = tc.propose_change(before, record.get("proposed"),
+                                           by=str(record.get("by", "")))
+        except Exception as exc:  # noqa: BLE001
+            _die("CHANGE_REPLAY_REVIEW_MISMATCH",
+                 f"{change_id}: review cannot be recomputed: {type(exc).__name__}: {exc}")
+
+        expected_status = "REVIEW_ACCEPTED" if recomputed["accepted"] else "REVIEW_REJECTED"
+        stored_review = record.get("review")
+        if (record.get("review_status") != expected_status
+                or not isinstance(stored_review, Mapping)
+                or bool(stored_review.get("accepted")) != bool(recomputed["accepted"])
+                or stored_review.get("code") != recomputed.get("code")
+                or stored_review.get("proposed") != recomputed.get("proposed")):
+            _die("CHANGE_REPLAY_REVIEW_MISMATCH",
+                 f"{change_id}: stored review disagrees with current threshold contract")
+
+        if recomputed["accepted"]:
+            current[name] = replace(before, value=float(recomputed["proposed"]))
+
+    return current
