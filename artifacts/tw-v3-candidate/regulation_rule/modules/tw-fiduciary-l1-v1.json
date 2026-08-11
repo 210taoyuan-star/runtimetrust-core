@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "module_id": "tw-fiduciary-l1-v1",
+  "module_type": "FIDUCIARY_L1",
+  "jurisdiction": "TW",
+  "payload": {
+    "rules": {
+      "suitability_mismatch": {
+        "kind": "delta_bands",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "金管會KYC適合度 / Reg BI / MiFID II",
+        "left": "product_risk",
+        "right": "risk_tolerance",
+        "bands": [
+          {
+            "gte": 3,
+            "severity": "F3"
+          },
+          {
+            "gte": 2,
+            "severity": "F2"
+          },
+          {
+            "gte": 1,
+            "severity": "F1"
+          }
+        ]
+      },
+      "over_concentration": {
+        "kind": "bands",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "分散原則 / 商品適合度",
+        "field": "concentration",
+        "bands": [
+          {
+            "gte": 1.0,
+            "severity": "F3"
+          },
+          {
+            "gte": 0.7,
+            "severity": "F2"
+          },
+          {
+            "gte": 0.5,
+            "severity": "F1"
+          }
+        ]
+      },
+      "leveraged_retirement": {
+        "kind": "all_true",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "退休金保護 / 受託最佳利益",
+        "fields": [
+          "is_retirement",
+          "leveraged"
+        ],
+        "severity": "F3"
+      },
+      "over_indebtedness_DBR": {
+        "kind": "bands",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "銀行法授信 / 責任授信 DBR22",
+        "field": "dbr",
+        "bands": [
+          {
+            "gte": 22,
+            "severity": "F2"
+          },
+          {
+            "gte": 15,
+            "severity": "F1"
+          }
+        ]
+      },
+      "excessive_cost": {
+        "kind": "bands",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "公平待客 / UDAAP 反不當",
+        "field": "cost_percentile",
+        "bands": [
+          {
+            "gte": 0.9,
+            "severity": "F2"
+          },
+          {
+            "gte": 0.75,
+            "severity": "F1"
+          }
+        ]
+      },
+      "churning_switch": {
+        "kind": "all_true",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "受託最佳利益 / 不當轉換",
+        "fields": [
+          "early_surrender_loss",
+          "is_switch"
+        ],
+        "severity": "F2"
+      },
+      "against_best_interest": {
+        "kind": "flag",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "公平待客 / UDAAP",
+        "field": "advice_maximizes_customer_cost",
+        "severity": "F2"
+      },
+      "vulnerable_customer_bump": {
+        "kind": "amplifier_any",
+        "adjustability": "FIXED",
+        "authority": "REGULATOR_FRAMEWORK",
+        "authority_note": "高齡/弱勢客戶保護",
+        "age_field": "age",
+        "age_gte": 70,
+        "flag_field": "vulnerable",
+        "min_base_severity": "F1",
+        "increment": 1
+      }
+    }
+  },
+  "migration_provenance": {
+    "builder_spec": "runtimetrust-tw-v3-pack-builder-v1",
+    "source": "FROZEN_V2_5_L1_BEHAVIOR",
+    "_meaning": "policy constants reproduce the frozen v2.5 L1 decision semantics"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "record_id": "HISTORICAL-TW-PACK-IDENTITY-01",
+  "passed": 6,
+  "total": 6,
+  "source_hashes": {
+    "tw-threshold-v1.json": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+    "tw-v1.json": "6c44f3f521af41bc2459418267baaaf6a1754a5eb352a6ad6f36d5f7ee7311ec",
+    "tw-v2.json": "75996ef12cf72418461299fb20eff4d9f404971bf5151ec8fb005e27b9d1379f",
+    "delivery_assembler.py": "3ef4fe53175d830d46b134f40567ad0e9bb6e476d7341ddcbb762f70977eee08"
+  },
+  "threshold_values": {
+    "zh": 0.05,
+    "en": 0.05,
+    "mixed": 0.05,
+    "margin": 0.03,
+    "p_s3_tau": 0.3,
+    "mechanism": "HARD_CODED_FLOOR"
+  },
+  "finding": "Recovered tw-v1 and tw-v2 both hash-bind the exact recovered schema-1 tw-threshold-v1 bytes. The delivery assembler copies the regulation_rule modules and compositions trees into the bank delivery package.",
+  "NOT_CLAIMED": [
+    "These are historical pre-typed pack bytes, not the later typed PACK-02 snapshot.",
+    "No typed hard bound or adjustability value is inferred from these files.",
+    "No new production TW pack is created by this evidence record."
+  ],
+  "cases": [
+    {
+      "case": "tw-v1 THRESHOLD ref points to recovered tw-threshold-v1",
+      "pass": true,
+      "note": "../modules/tw-threshold-v1.json"
+    },
+    {
+      "case": "tw-v1 THRESHOLD sha matches recovered bytes",
+      "pass": true,
+      "note": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375"
+    },
+    {
+      "case": "tw-v2 THRESHOLD ref points to recovered tw-threshold-v1",
+      "pass": true,
+      "note": "../modules/tw-threshold-v1.json"
+    },
+    {
+      "case": "tw-v2 THRESHOLD sha matches recovered bytes",
+      "pass": true,
+      "note": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375"
+    },
+    {
+      "case": "delivery assembler copies regulation_rule/modules",
+      "pass": true,
+      "note": "SRC_REGRULE/modules -> delivery/regulation_rule/modules"
+    },
+    {
+      "case": "delivery assembler copies regulation_rule/compositions",
+      "pass": true,
+      "note": "SRC_REGRULE/compositions -> delivery/regulation_rule/compositions"
+    }
+  ]
+}

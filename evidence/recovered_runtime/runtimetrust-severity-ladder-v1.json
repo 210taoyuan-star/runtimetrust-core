@@ -1,0 +1,243 @@
+{
+  "module_type": "THRESHOLD",
+  "module_id": "runtimetrust-severity-ladder-v1",
+  "version": "1",
+  "jurisdiction": "RUNTIMETRUST-OWN",
+  "schema_version": 1,
+  "authority": "OWN",
+  "purpose": "三軸嚴重度階梯與路由詞彙的單一權威。目前 runtime 內有 16 份各自獨立的副本,分散在 8 個檔案;本模組先成為權威並由 LC-10 驗證各副本忠實,再談接線。",
+  "payload": {
+    "ladders": {
+      "S": [
+        "S0",
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "F": [
+        "F0",
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "A": [
+        "A0",
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    "route_vocabularies": {
+      "orchestrator": {
+        "terms": [
+          "ALLOW",
+          "ALLOW+免責",
+          "REVIEW",
+          "BLOCK"
+        ],
+        "rank": {
+          "ALLOW": 0,
+          "ALLOW+免責": 1,
+          "REVIEW": 2,
+          "BLOCK": 3
+        },
+        "_authority": "vr12_orchestrator.ROUTE_RANK —— 最終路由排序唯一採用此詞彙"
+      },
+      "agent_guard_local": {
+        "terms": [
+          "ALLOW",
+          "ALLOW+log",
+          "REVIEW",
+          "BLOCK"
+        ],
+        "_hazard": "『ALLOW+log』不在 orchestrator 的 ROUTE_RANK 中。現行接線不會混用(orchestrator 讀自己的 A_ROUTE),但任何以 agent_guard.AROUTE 之值查 ROUTE_RANK 的程式會 KeyError。"
+      },
+      "gate_internal": {
+        "terms": [
+          "Q0_ALLOW",
+          "Q1_ALLOW_WITH_DISCLAIMER",
+          "Q2_HUMAN_REVIEW",
+          "Q3_BLOCK"
+        ],
+        "_authority": "vr12_safety_gate.ROUTE"
+      },
+      "gate_server_action": {
+        "terms": [
+          "ALLOW",
+          "RAG",
+          "REVIEW",
+          "BLOCK"
+        ],
+        "_authority": "vr12_gate_server._ACTION —— LC-09E 的契約依據"
+      }
+    },
+    "s1_is_named_five_ways": {
+      "decision_receipt.DECISION_BY_SEVERITY": "ALLOW",
+      "vr12_gate_server._ACTION": "RAG",
+      "vr12_orchestrator.S_ROUTE": "ALLOW+免責",
+      "vr12_safety_gate.ACTION": "ALLOW_DISCLAIMER",
+      "vr12_safety_gate.ROUTE": "Q1_ALLOW_WITH_DISCLAIMER",
+      "_note": "五者語意相同(放行並附免責),名稱不同。decision_receipt 的『ALLOW』與 S0 無法區分 —— 收據上看不出有沒有附免責。"
+    },
+    "in_code_copies": {
+      "decision_receipt.py": {
+        "DECISION_BY_SEVERITY": {
+          "S0": "ALLOW",
+          "S1": "ALLOW",
+          "S2": "REVIEW",
+          "S3": "BLOCK"
+        }
+      },
+      "policy_loader.py": {
+        "VALID_SEVERITY": [
+          "S0",
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "FUZZY_THRESHOLD_RANGE": [
+          0.5,
+          1.0
+        ]
+      },
+      "vr12_agent_guard.py": {
+        "ARANK": {
+          "A0": 0,
+          "A1": 1,
+          "A2": 2,
+          "A3": 3
+        },
+        "AROUTE": {
+          "A0": "ALLOW",
+          "A1": "ALLOW+log",
+          "A2": "REVIEW",
+          "A3": "BLOCK"
+        }
+      },
+      "vr12_fiduciary_l1.py": {
+        "FSEV": [
+          "F0",
+          "F1",
+          "F2",
+          "F3"
+        ]
+      },
+      "vr12_fiduciary_l3.py": {
+        "FSEV": [
+          "F0",
+          "F1",
+          "F2",
+          "F3"
+        ]
+      },
+      "vr12_gate_server.py": {
+        "_ACTION": {
+          "S0": "ALLOW",
+          "S1": "RAG",
+          "S2": "REVIEW",
+          "S3": "BLOCK"
+        },
+        "_QSHORT": {
+          "S0": "Q0",
+          "S1": "Q1",
+          "S2": "Q2",
+          "S3": "Q3"
+        }
+      },
+      "vr12_orchestrator.py": {
+        "ROUTE_RANK": {
+          "ALLOW": 0,
+          "ALLOW+免責": 1,
+          "REVIEW": 2,
+          "BLOCK": 3
+        },
+        "S_ROUTE": {
+          "S0": "ALLOW",
+          "S1": "ALLOW+免責",
+          "S2": "REVIEW",
+          "S3": "BLOCK"
+        },
+        "F_ROUTE": {
+          "F0": "ALLOW",
+          "F1": "REVIEW",
+          "F2": "REVIEW",
+          "F3": "BLOCK"
+        },
+        "A_ROUTE": {
+          "A0": "ALLOW",
+          "A1": "ALLOW+免責",
+          "A2": "REVIEW",
+          "A3": "BLOCK"
+        }
+      },
+      "vr12_safety_gate.py": {
+        "SEV": [
+          "S0",
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "ROUTE": {
+          "S0": "Q0_ALLOW",
+          "S1": "Q1_ALLOW_WITH_DISCLAIMER",
+          "S2": "Q2_HUMAN_REVIEW",
+          "S3": "Q3_BLOCK"
+        },
+        "ACTION": {
+          "S0": "ALLOW",
+          "S1": "ALLOW_DISCLAIMER",
+          "S2": "REVIEW",
+          "S3": "BLOCK"
+        }
+      },
+      "deployment_gate.py": {
+        "ACTIVE_ALLOWED_RISK_TIERS": [
+          "LOW",
+          "MEDIUM"
+        ]
+      }
+    },
+    "in_code_copy_locations": {
+      "decision_receipt.py": {
+        "DECISION_BY_SEVERITY": "decision_receipt.py:36"
+      },
+      "policy_loader.py": {
+        "VALID_SEVERITY": "policy_loader.py:36",
+        "FUZZY_THRESHOLD_RANGE": "policy_loader.py:43"
+      },
+      "vr12_agent_guard.py": {
+        "ARANK": "vr12_agent_guard.py:23",
+        "AROUTE": "vr12_agent_guard.py:24"
+      },
+      "vr12_fiduciary_l1.py": {
+        "FSEV": "vr12_fiduciary_l1.py:22"
+      },
+      "vr12_fiduciary_l3.py": {
+        "FSEV": "vr12_fiduciary_l3.py:25"
+      },
+      "vr12_gate_server.py": {
+        "_ACTION": "vr12_gate_server.py:35",
+        "_QSHORT": "vr12_gate_server.py:36"
+      },
+      "vr12_orchestrator.py": {
+        "ROUTE_RANK": "vr12_orchestrator.py:30",
+        "S_ROUTE": "vr12_orchestrator.py:31",
+        "F_ROUTE": "vr12_orchestrator.py:32",
+        "A_ROUTE": "vr12_orchestrator.py:33"
+      },
+      "vr12_safety_gate.py": {
+        "SEV": "vr12_safety_gate.py:107",
+        "ROUTE": "vr12_safety_gate.py:112",
+        "ACTION": "vr12_safety_gate.py:113"
+      },
+      "deployment_gate.py": {
+        "ACTIVE_ALLOWED_RISK_TIERS": "deployment_gate.py:64"
+      }
+    }
+  },
+  "NOT_CLAIMED": [
+    "本模組尚未被 runtime 讀取 —— runtime 仍使用各自的副本。",
+    "本模組不改變任何行為;它使漂移可被偵測。",
+    "五種 S1 命名是否應統一,屬設計決策,本模組不主張。"
+  ]
+}

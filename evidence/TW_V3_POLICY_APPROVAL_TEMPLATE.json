@@ -1,0 +1,21 @@
+{
+  "spec": "runtimetrust-tw-v3-policy-approval-v1",
+  "source_artifact_sha256": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+  "status": "PENDING",
+  "approved_by": "",
+  "approved_at": "",
+  "safety_threshold": {
+    "bound": null,
+    "ratchet": null
+  },
+  "s3_bypass": {
+    "bound": null,
+    "ratchet": null
+  },
+  "_instructions": [
+    "Set status=APPROVED only after all four policy values plus approved_by/approved_at are reviewed.",
+    "Do not alter source_artifact_sha256.",
+    "Bounds are probability hard upper envelopes for DOWN_IS_SAFE and must satisfy current <= bound <= 1.0.",
+    "This approval is for candidate-pack generation; it is not bank or regulatory approval."
+  ]
+}

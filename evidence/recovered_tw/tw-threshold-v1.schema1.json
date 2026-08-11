@@ -1,0 +1,35 @@
+{
+  "module_type": "THRESHOLD",
+  "module_id": "tw-threshold-v1",
+  "version": "1",
+  "jurisdiction": "TW",
+  "schema_version": 1,
+  "purpose": "判定門檻與裕度。風險胃納,屬管轄區決策。",
+  "payload": {
+    "thresholds": {
+      "zh": 0.05,
+      "en": 0.05,
+      "mixed": 0.05
+    },
+    "mechanism": "HARD_CODED_FLOOR",
+    "_mechanism_note": "0.05 是 _zero_miss_thr 的常數地板,非資料導出的校準值。三語言門檻皆等於地板。它未達成 zero-miss(見 FP-02)。",
+    "margin": 0.03,
+    "bypass": {
+      "p_s3_tau": 0.3
+    }
+  },
+  "provenance": {
+    "extracted_from": [
+      {
+        "file": "RRCA-Strong-S-v1.8-candidate/integration/RRCA-Strong-S-v1.8-three-axis-recovery-alpha/runtime/safety_gate_meta.json",
+        "constant": "thresholds",
+        "file_sha256": "51c47700b854b8e822a2a100fe047f7474529509bcd7c60ba9da7616fb935a62"
+      },
+      {
+        "file": "vr12_safety_gate.py",
+        "constant": "PS3_BYPASS_TAU",
+        "file_sha256": "1ad3483b649473a611409a67fe561b396ccc3f3329c09004b92fde7b20575bd4"
+      }
+    ]
+  }
+}

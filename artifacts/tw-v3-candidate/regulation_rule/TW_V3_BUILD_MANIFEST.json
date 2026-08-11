@@ -1,0 +1,16 @@
+{
+  "spec": "runtimetrust-tw-v3-pack-builder-v1",
+  "formal_status": "CANDIDATE_NOT_RELEASED",
+  "source_artifact_sha256": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+  "approval_sha256": "57d29902061c8b1249b62707bcb8f4795e4bf925858313215e1b375420bf7410",
+  "outputs": {
+    "modules/tw-threshold-v3.json": "202622de72225a9309b2f66f0471391d401487aeb45c7dd0b9736e4c039f3643",
+    "modules/tw-fiduciary-l1-v1.json": "d2c563245d6a0e989ef5e4f9cfd94fb5884583d3b9b6faa9605783a452adc6d9",
+    "compositions/tw-v3.json": "aa92da7ea639b6398f8d0cf6892f70c0725de8f63f6c51486f7a9fdd06db383b"
+  },
+  "NOT_CLAIMED": [
+    "This build does not approve policy; it consumes an explicit approval record.",
+    "This build does not rebuild or release the bank delivery package.",
+    "Retained tw-v2 module refs are preserved from the recovered base composition and must exist in the final rule tree."
+  ]
+}

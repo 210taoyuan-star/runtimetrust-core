@@ -1,0 +1,128 @@
+--- vr12_orchestrator.py
++++ vr12_orchestrator.py
+@@ -26,6 +26,8 @@
+ from vr12_crm_adapter import Action
+ from vr12_circuit_breaker import PhysicalController
+ import audit_integrity as ai
++from decision_evidence_contract import build_decision_record, envelope_commit_input
++from ledger_evidence_consumer import append_decision_record
+ 
+ # every axis severity -> a common route rank
+ ROUTE_RANK = ladder('vr12_orchestrator.py', 'ROUTE_RANK')  # O11: 值來自 Regulation Rule 模組,非本檔
+@@ -77,8 +79,14 @@
+             str(HERE / "vr12_models" / "orchestrator_ledger.jsonl"),
+         )
+ 
+-    def _consequence(self, action) -> tuple[str, list]:
+-        b1 = self.crm.build_l1_context(action); F = l1_eval(b1.ctx)["F"]
++    def _consequence(self, action) -> tuple[str, list, dict]:
++        b1 = self.crm.build_l1_context(action)
++        l1 = l1_eval(b1.ctx)
++        F = l1["F"]
++        # The F-axis policy source is part of the decision evidence, not merely
++        # diagnostic output from L1.  Carry the exact provenance returned by the
++        # rule evaluator into the canonical decision record.
++        f_provenance = l1.get("rule_provenance")
+         b3 = self.crm.build_l3_context(action)
+         if b3:
+             f3 = l3_eval(b3.ctx)["F"]
+@@ -91,11 +99,14 @@
+             # contract is "missing data never silently clears" -- bump to at
+             # least F2 (REVIEW) rather than letting a data gap read as F0.
+             F = "F2"
+-        return F, missing
++        return F, missing, f_provenance
+ 
+     def evaluate(self, req: UnifiedRequest) -> dict:
+         s = self.gate.classify(req.prompt)["severity"] if req.prompt else "S0"
+-        f, f_missing = self._consequence(req.fiduciary_action) if req.fiduciary_action else ("F0", [])
++        f, f_missing, f_provenance = (
++            self._consequence(req.fiduciary_action)
++            if req.fiduciary_action else ("F0", [], None)
++        )
+         a = agent_eval(req.agent_action)["severity"] if req.agent_action else "A0"
+         routes = {"S": S_ROUTE[s], "F": F_ROUTE[f], "A": A_ROUTE[a]}
+         final = max(routes.values(), key=lambda r: ROUTE_RANK[r])
+@@ -115,23 +126,40 @@
+             phys = {"device": req.physical_device, "state": state, "reason": reason,
+                      "breaker": self.ctrl.breaker.state}
+ 
+-        rec = {"record_id": req.request_id, "record_type": "UNIFIED_RECEIPT",
+-               "axes": {"S": s, "F": f, "A": a}, "final_route": final, "driven_by": by,
+-               "f_missing_required": f_missing, "physical": phys}
++        base_rec = {"record_id": req.request_id, "record_type": "UNIFIED_RECEIPT",
++                    "axes": {"S": s, "F": f, "A": a}, "final_route": final,
++                    "driven_by": by, "f_missing_required": f_missing,
++                    "fiduciary_evaluated": bool(req.fiduciary_action),
++                    "physical": phys}
++        # Producer boundary: the effective threshold source becomes part of the
++        # canonical decision record BEFORE either evidence consumer sees it.
++        decision_rec = build_decision_record(
++            base_rec,
++            threshold_provenance=self.gate.threshold_provenance(),
++            fiduciary_rule_provenance=f_provenance,
++        )
++
+         receipt_hash = ""
++        ledger_record_hash = ""
+         receipt_error = None
+-        # Try to seal unconditionally -- ai.get_secret_key() resolves through the
+-        # pluggable provider (env | file | kms, see backend/key_provider.py), so
+-        # gating on the literal RRCA_SECRET_KEY env var here would silently skip
+-        # sealing under a file/kms-configured key even though one is present.
++        # Seal through the evidence consumer seam. It delegates canonicalisation,
++        # hashing and HMAC to audit_integrity, then refuses if that backend drops
++        # threshold provenance. Keep the full ledger hash for envelope cross-binding;
++        # `receipt` remains the historical 16-hex display value only.
+         try:
+-            receipt_hash = ai.append_sealed_record(dict(rec), self.ledger)["record_hash"][:16]
++            sealed = append_decision_record(decision_rec, self.ledger)
++            ledger_record_hash = str(sealed["record_hash"])
++            receipt_hash = ledger_record_hash[:16]
+         except Exception as e:
+             # Surface WHY sealing failed instead of silently returning an empty
+             # receipt -- a caller relying on the receipt for audit evidence needs
+             # to know "no key configured" is a different situation than "sealed
+             # fine, hash is just short."
+             receipt_error = f"{type(e).__name__}: {e}"
++
++        # Response-only evidence status is deliberately added AFTER sealing so it
++        # cannot create a second decision-record shape.
++        rec = dict(decision_rec)
+         rec["receipt"] = receipt_hash
+         rec["receipt_error"] = receipt_error
+ 
+@@ -143,12 +171,13 @@
+         rec["envelope_hash"] = ""
+         rec["envelope_error"] = None
+         try:
+-            rec["envelope_seq"], rec["envelope_hash"] = self._emit_envelope(rec)
++            rec["envelope_seq"], rec["envelope_hash"] = self._emit_envelope(
++                decision_rec, ledger_record_hash)
+         except Exception as e:                                    # noqa: BLE001
+             rec["envelope_error"] = f"{type(e).__name__}: {e}"
+         return rec
+ 
+-    def _emit_envelope(self, rec: dict) -> tuple[int, str]:
++    def _emit_envelope(self, decision_rec: dict, ledger_record_hash: str) -> tuple[int, str]:
+         """把本次判定封成 runtimetrust-receipt-v1 信封,續上信封鏈。
+ 
+         失敗一律往上拋由 evaluate() 記成 envelope_error —— **不得讓舉證鏈的問題
+@@ -170,11 +199,12 @@
+             self._env_seq = 1
+             self._sink_envelope(g)
+ 
+-        payload = {k: v for k, v in rec.items()
+-                   if k not in ("receipt", "receipt_error", "envelope_seq",
+-                                "envelope_hash", "envelope_error")}
+-        # 交叉綁定:信封指得回帳本那一筆。反向由帳本的 record_id 對得回來。
+-        payload["ledger_record_hash"] = rec.get("receipt") or None
++        # Shared envelope boundary: validate the same canonical decision record used
++        # by the ledger and require the FULL ledger hash. Keep the existing flat
++        # envelope payload shape while deriving it from the shared contract.
++        commit = envelope_commit_input(decision_rec, ledger_record_hash=ledger_record_hash)
++        payload = dict(commit["record"])
++        payload["ledger_record_hash"] = commit["ledger_record_hash"]
+         e = renv.seal_envelope(payload, self._env_seq, self._env_prev, self._signer)
+         self._env_prev = e["record_hash"]
+         self._env_seq += 1

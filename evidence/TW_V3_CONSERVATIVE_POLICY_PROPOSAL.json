@@ -1,0 +1,20 @@
+{
+  "spec": "runtimetrust-tw-v3-policy-approval-v1",
+  "status": "PROPOSED",
+  "source_artifact_sha256": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+  "proposed_by": "RUNTIMETRUST_MIGRATION_RECOMMENDATION",
+  "proposed_at": "2026-08-11T02:40:00Z",
+  "approved_by": "",
+  "approved_at": "",
+  "safety_threshold": {
+    "bound": 0.05,
+    "ratchet": false,
+    "rationale": "Set the hard upper bound equal to the recovered historical baseline. This permits only safe-direction tightening below 0.05 and rollback no higher than the historical baseline."
+  },
+  "s3_bypass": {
+    "bound": 0.3,
+    "ratchet": false,
+    "rationale": "Set the hard upper bound equal to the recovered historical p_s3_tau baseline. This permits only more-conservative tightening below 0.30 and rollback no higher than the historical baseline."
+  },
+  "_status_meaning": "PROPOSED is intentionally rejected by tw_v3_pack_builder.py. Change status to APPROVED only after an authorized policy decision."
+}

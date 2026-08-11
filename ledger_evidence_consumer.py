@@ -2,7 +2,7 @@
 
 This module owns one boundary only: the record handed to the existing
 ``audit_integrity.append_sealed_record`` implementation must already satisfy the
-shared decision-evidence contract, including ``threshold_provenance``.
+shared decision-evidence contract.
 
 It deliberately does NOT reimplement ledger canonicalisation, hashing, HMAC, or
 normalisation. Those remain owned by ``audit_integrity``. Duplicating them here
@@ -28,12 +28,7 @@ def _die(code: str, detail: str) -> None:
 
 def append_decision_record(record: Mapping[str, Any], ledger_path,
                            *, audit_integrity_module=None) -> dict:
-    """Append one runtime decision through the existing ledger backend.
-
-    ``audit_integrity_module`` is injectable only so this narrow boundary can be
-    falsified without copying the ledger implementation into this repository.
-    Production callers omit it and the real ``audit_integrity`` module is used.
-    """
+    """Append one runtime decision through the existing ledger backend."""
     payload = ledger_commit_input(record)
 
     if audit_integrity_module is None:
@@ -54,12 +49,14 @@ def append_decision_record(record: Mapping[str, Any], ledger_path,
              f"append_sealed_record returned {type(sealed).__name__}, expected mapping")
 
     # The existing ledger implementation deep-copies the input and adds seal
-    # fields. If provenance disappears, a consumer has projected the record and
-    # silently changed what the hash commits to. Refuse that drift explicitly.
-    expected_prov = payload["threshold_provenance"]
-    if sealed.get("threshold_provenance") != expected_prov:
-        _die("LEDGER_PROVENANCE_DROPPED",
-             "sealed ledger record does not preserve threshold_provenance")
+    # fields. Every provenance field present at the canonical decision boundary
+    # must therefore survive byte-for-byte into the sealed record.
+    for key, expected in payload.items():
+        if not key.endswith("_provenance"):
+            continue
+        if sealed.get(key) != expected:
+            _die("LEDGER_PROVENANCE_DROPPED",
+                 f"sealed ledger record does not preserve {key}")
 
     record_hash = sealed.get("record_hash")
     if not record_hash:

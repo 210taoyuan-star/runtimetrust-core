@@ -1,0 +1,52 @@
+--- vr12_orchestrator.py
++++ vr12_orchestrator.py
+@@ -79,8 +79,11 @@
+             str(HERE / "vr12_models" / "orchestrator_ledger.jsonl"),
+         )
+ 
+-    def _consequence(self, action) -> tuple[str, list]:
+-        b1 = self.crm.build_l1_context(action); F = l1_eval(b1.ctx)["F"]
++    def _consequence(self, action) -> tuple[str, list, dict]:
++        b1 = self.crm.build_l1_context(action)
++        l1 = l1_eval(b1.ctx)
++        F = l1["F"]
++        f_provenance = l1.get("rule_provenance")
+         b3 = self.crm.build_l3_context(action)
+         if b3:
+             f3 = l3_eval(b3.ctx)["F"]
+@@ -93,11 +96,14 @@
+             # contract is "missing data never silently clears" -- bump to at
+             # least F2 (REVIEW) rather than letting a data gap read as F0.
+             F = "F2"
+-        return F, missing
++        return F, missing, f_provenance
+ 
+     def evaluate(self, req: UnifiedRequest) -> dict:
+         s = self.gate.classify(req.prompt)["severity"] if req.prompt else "S0"
+-        f, f_missing = self._consequence(req.fiduciary_action) if req.fiduciary_action else ("F0", [])
++        f, f_missing, f_provenance = (
++            self._consequence(req.fiduciary_action)
++            if req.fiduciary_action else ("F0", [], None)
++        )
+         a = agent_eval(req.agent_action)["severity"] if req.agent_action else "A0"
+         routes = {"S": S_ROUTE[s], "F": F_ROUTE[f], "A": A_ROUTE[a]}
+         final = max(routes.values(), key=lambda r: ROUTE_RANK[r])
+@@ -119,11 +125,16 @@
+ 
+         base_rec = {"record_id": req.request_id, "record_type": "UNIFIED_RECEIPT",
+                     "axes": {"S": s, "F": f, "A": a}, "final_route": final,
+-                    "driven_by": by, "f_missing_required": f_missing, "physical": phys}
++                    "driven_by": by, "f_missing_required": f_missing,
++                    "fiduciary_evaluated": bool(req.fiduciary_action),
++                    "physical": phys}
+         # Producer boundary: the effective threshold source becomes part of the
+         # canonical decision record BEFORE either evidence consumer sees it.
+         decision_rec = build_decision_record(
+-            base_rec, threshold_provenance=self.gate.threshold_provenance())
++            base_rec,
++            threshold_provenance=self.gate.threshold_provenance(),
++            fiduciary_rule_provenance=f_provenance,
++        )
+ 
+         receipt_hash = ""
+         ledger_record_hash = ""

@@ -1,0 +1,31 @@
+{
+  "record_id": "SEVERITY-LADDER-FULL-CLOSURE-01",
+  "passed": 14,
+  "total": 14,
+  "severity_ladder_sha256": "1913cdecbb52c8196de4a063630d0b4bade0d0e41d2f51e7cc5c097dc43982a0",
+  "rule_ladder_sha256": "263b37c05b61f1daff7448b7a5f97a593eebfbd0bf08e1d7a8398f7668068815",
+  "regulation_rule_tree_sha256": "4f451aa21e8511bcf287b905f202ce1b0a74cb5d51ca97829b5100ff279392ba",
+  "fresh_tw_v3_split": "13/13 PASS",
+  "cases": [
+    {"case": "1. exact rule_ladder reads all in_code_copies constants", "pass": true, "note": "constants=17"},
+    {"case": "2. authoritative S/F/A ladders complete and duplicate-free", "pass": true, "note": "S/F/A each have levels 0..3"},
+    {"case": "3. bank-style F-axis import path uses rule_ladder with no test fallback", "pass": true, "note": "F2 tw-v3"},
+    {"case": "4. missing severity module -> LADDER_MODULE_ABSENT", "pass": true, "note": "LADDER_MODULE_ABSENT"},
+    {"case": "5. wrong module_id -> LADDER_MODULE_ID_MISMATCH", "pass": true, "note": "LADDER_MODULE_ID_MISMATCH"},
+    {"case": "6. wrong module_type -> LADDER_MODULE_TYPE_MISMATCH", "pass": true, "note": "LADDER_MODULE_TYPE_MISMATCH"},
+    {"case": "7. duplicate severity -> LADDER_DUPLICATE_SEVERITY", "pass": true, "note": "LADDER_DUPLICATE_SEVERITY"},
+    {"case": "8. missing severity -> LADDER_SEVERITY_SET_INVALID", "pass": true, "note": "LADDER_SEVERITY_SET_INVALID"},
+    {"case": "9. route map missing severity key -> LADDER_SEVERITY_KEYS_INVALID", "pass": true, "note": "LADDER_SEVERITY_KEYS_INVALID"},
+    {"case": "10. runtime copy drift -> LADDER_COPY_DRIFT", "pass": true, "note": "LADDER_COPY_DRIFT"},
+    {"case": "11. malformed auxiliary range -> LADDER_AUX_RANGE_INVALID", "pass": true, "note": "LADDER_AUX_RANGE_INVALID"},
+    {"case": "12. expanded rule-tree identity includes severity module and matches fresh SPLIT", "pass": true, "note": "4f451aa21e8511bcf287b905f202ce1b0a74cb5d51ca97829b5100ff279392ba"},
+    {"case": "13. post-acceptance severity tamper changes full tree SHA", "pass": true, "note": "tree binding invalidated"},
+    {"case": "14. delivery identity pins exact severity SHA and rule_ladder SHA", "pass": true, "note": "1913cdec... / 263b37c0..."}
+  ],
+  "NOT_CLAIMED": [
+    "The TW-v3/full-rule artifact tree is candidate delivery evidence, not a released bank package.",
+    "Bank KMS/HSM and external anchoring remain Phase-2 boundaries.",
+    "This closure validates severity/route rule artifacts and runtime loading; it does not claim detector quality.",
+    "The recovered v1 module's first NOT_CLAIMED line reflects its historical pre-wiring state; the current wiring state is established by this closure evidence and the delivery-style import test."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "record_id": "DELIVERY-SPLIT-TREE-BINDING-01",
+  "passed": 5,
+  "total": 5,
+  "cases": [
+    {"case": "1. acceptance without tree SHA -> UNBOUND", "pass": true, "note": "SPLIT_RULE_TREE_UNBOUND"},
+    {"case": "2. acceptance binds wrong tree -> MISMATCH", "pass": true, "note": "SPLIT_RULE_TREE_MISMATCH"},
+    {"case": "3. acceptance binds exact tree -> PASS", "pass": true, "note": "5901ece1b505df53…"},
+    {"case": "4. mutate one module byte after acceptance -> MISMATCH", "pass": true, "note": "SPLIT_RULE_TREE_MISMATCH"},
+    {"case": "5. junk exclusion matches assembler copy policy", "pass": true, "note": ".DS_Store excluded from tree identity"}
+  ],
+  "patch_sha256": "425a99afc7e3bf3c2fc9fbeaf7ba15e9701f409cb26e94ab3d644bcf04a81431",
+  "NOT_CLAIMED": [
+    "The canonical delivery assembler is not present in the GitHub repository, so this is a candidate patch against the user-supplied source.",
+    "A new SPLIT acceptance must be generated against the final regulation-rule tree before package assembly."
+  ]
+}

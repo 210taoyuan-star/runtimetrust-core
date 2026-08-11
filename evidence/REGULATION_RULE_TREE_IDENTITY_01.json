@@ -1,0 +1,25 @@
+{
+  "record_id": "REGULATION-RULE-TREE-IDENTITY-01",
+  "passed": 8,
+  "total": 8,
+  "identity_scope": [
+    "modules/**",
+    "compositions/**",
+    "rule_composition.py",
+    "verify_engine_rule_split.py"
+  ],
+  "controls": [
+    "exact binding passes",
+    "missing binding -> SPLIT_RULE_TREE_UNBOUND",
+    "shipped module mutation -> SPLIT_RULE_TREE_MISMATCH",
+    "shipped root-file mutation changes identity",
+    "unshipped source note does not change identity",
+    "junk file does not change identity",
+    "missing required root file refuses",
+    "missing required directory refuses"
+  ],
+  "NOT_CLAIMED": [
+    "This helper does not itself modify the recovered delivery assembler.",
+    "A fresh SPLIT acceptance must still be generated after final TW-v3 bytes exist."
+  ]
+}

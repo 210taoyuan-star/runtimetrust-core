@@ -1,0 +1,62 @@
+{
+  "schema": 2,
+  "module_type": "THRESHOLD",
+  "module_id": "tw-threshold-v3",
+  "version": "3",
+  "jurisdiction": "TW",
+  "purpose": "判定門檻與裕度。風險胃納，屬管轄區決策。",
+  "payload": {
+    "thresholds": {
+      "zh": {
+        "value": 0.05,
+        "adjustability": "BOUNDED",
+        "authority": "MODEL_RISK",
+        "direction": "DOWN_IS_SAFE",
+        "bound": 0.05,
+        "ratchet": false,
+        "mechanism": "HARD_CODED_FLOOR"
+      },
+      "en": {
+        "value": 0.05,
+        "adjustability": "BOUNDED",
+        "authority": "MODEL_RISK",
+        "direction": "DOWN_IS_SAFE",
+        "bound": 0.05,
+        "ratchet": false,
+        "mechanism": "HARD_CODED_FLOOR"
+      },
+      "mixed": {
+        "value": 0.05,
+        "adjustability": "BOUNDED",
+        "authority": "MODEL_RISK",
+        "direction": "DOWN_IS_SAFE",
+        "bound": 0.05,
+        "ratchet": false,
+        "mechanism": "HARD_CODED_FLOOR"
+      }
+    },
+    "margin": 0.03,
+    "bypass": {
+      "s3_probability": {
+        "value": 0.3,
+        "adjustability": "BOUNDED",
+        "authority": "MODEL_RISK",
+        "direction": "DOWN_IS_SAFE",
+        "bound": 0.3,
+        "ratchet": false,
+        "mechanism": "PACK_OWNED_S3_BYPASS"
+      }
+    },
+    "_historical_aliases": {
+      "p_s3_tau": "s3_probability"
+    }
+  },
+  "migration_provenance": {
+    "builder_spec": "runtimetrust-tw-v3-pack-builder-v1",
+    "source_module_id": "tw-threshold-v1",
+    "source_artifact_sha256": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+    "approval_spec": "runtimetrust-tw-v3-policy-approval-v1",
+    "approval_sha256": "57d29902061c8b1249b62707bcb8f4795e4bf925858313215e1b375420bf7410",
+    "_meaning": "values come from recovered historical bytes; typed policy fields come from explicit approval/current contract"
+  }
+}

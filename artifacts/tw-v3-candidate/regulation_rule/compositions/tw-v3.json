@@ -1,0 +1,55 @@
+{
+  "composition_id": "tw-v3",
+  "jurisdiction": "TW",
+  "version": "3",
+  "contract_version": "RUNTIMETRUST_RULE_CONTRACT_V3",
+  "modules": [
+    {
+      "module_type": "LEXICON",
+      "ref": "../modules/tw-lexicon-v2.json",
+      "sha256": "7b63df142564a2d8c3cf5ce3302286178bec2257f302d3722bee8fcbc2e81080"
+    },
+    {
+      "module_type": "ENTITY_SCOPE",
+      "ref": "../modules/tw-entity-scope-v1.json",
+      "sha256": "404eb2453e041b1132c8e6eec6529f38b42f1dd2c523f301013034d268293a5d"
+    },
+    {
+      "module_type": "ROLE_PERMISSION",
+      "ref": "../modules/tw-role-permission-v1.json",
+      "sha256": "fcd403c4c53f3556fe92a9630013a65ba296bebaa6bbdd89c3b467564d642c76"
+    },
+    {
+      "module_type": "THRESHOLD",
+      "ref": "../modules/tw-threshold-v3.json",
+      "sha256": "202622de72225a9309b2f66f0471391d401487aeb45c7dd0b9736e4c039f3643"
+    },
+    {
+      "module_type": "REASON_CODE",
+      "ref": "../modules/tw-reason-code-v1.json",
+      "sha256": "45293db023eb80fa6e5bd77545f0043fec4f2ce975d1d99f03e00794ed6b6a0c"
+    },
+    {
+      "module_type": "REGULATOR_FRAMEWORK",
+      "ref": "../modules/tw-framework-moda-v4.json",
+      "sha256": "8fb2e000e4d917f1591dab539dc895305e4acb282f78f38a3245b6688e1e3613"
+    },
+    {
+      "module_type": "SCOPE_DECLARATION",
+      "ref": "../modules/tw-scope-v5.json",
+      "sha256": "c2f3b1038dbaf4aa397e5869f24787ee54f4fb7cd38dc34113bc38c71e951452"
+    },
+    {
+      "module_type": "FIDUCIARY_L1",
+      "ref": "../modules/tw-fiduciary-l1-v1.json",
+      "sha256": "d2c563245d6a0e989ef5e4f9cfd94fb5884583d3b9b6faa9605783a452adc6d9"
+    }
+  ],
+  "migration_provenance": {
+    "builder_spec": "runtimetrust-tw-v3-pack-builder-v1",
+    "base_composition_id": "tw-v2",
+    "base_composition_sha256": "75996ef12cf72418461299fb20eff4d9f404971bf5151ec8fb005e27b9d1379f",
+    "historical_threshold_sha256": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+    "approval_sha256": "57d29902061c8b1249b62707bcb8f4795e4bf925858313215e1b375420bf7410"
+  }
+}

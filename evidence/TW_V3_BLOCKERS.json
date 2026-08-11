@@ -1,0 +1,23 @@
+{
+  "record_id": "TW-V3-BLOCKERS-01",
+  "historical_source_sha256": "fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375",
+  "known": {
+    "threshold_values": {"zh": 0.05, "en": 0.05, "mixed": 0.05},
+    "mechanism": "HARD_CODED_FLOOR",
+    "margin": 0.03,
+    "historical_bypass_p_s3_tau": 0.3,
+    "current_runtime_bypass_key": "s3_probability",
+    "threshold_adjustability": "BOUNDED",
+    "threshold_direction": "DOWN_IS_SAFE"
+  },
+  "approval_required": [
+    "threshold hard upper bound",
+    "threshold ratchet true/false",
+    "S3 bypass hard upper bound",
+    "S3 bypass ratchet true/false"
+  ],
+  "not_claimed": [
+    "MODEL_RISK authority is a candidate current-policy decision, not recovered from schema-1 bytes.",
+    "No typed TW v3 module is valid until approval-required fields are resolved."
+  ]
+}

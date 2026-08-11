@@ -1,0 +1,22 @@
+{
+  "record_id": "BANK-RULE-ARTIFACT-FULL-CLOSURE-01",
+  "formal_status": "CANDIDATE_NOT_RELEASED",
+  "regulation_rule_tree_sha256": "4f451aa21e8511bcf287b905f202ce1b0a74cb5d51ca97829b5100ff279392ba",
+  "tw_v3_composition_sha256": "aa92da7ea639b6398f8d0cf6892f70c0725de8f63f6c51486f7a9fdd06db383b",
+  "severity_ladder": {
+    "path": "regulation_rule/modules/runtimetrust-severity-ladder-v1.json",
+    "sha256": "1913cdecbb52c8196de4a063630d0b4bade0d0e41d2f51e7cc5c097dc43982a0",
+    "module_id": "runtimetrust-severity-ladder-v1"
+  },
+  "runtime_rule_ladder": {
+    "path": "runtime/rule_ladder.py",
+    "sha256": "263b37c05b61f1daff7448b7a5f97a593eebfbd0bf08e1d7a8398f7668068815",
+    "source_patch": "rule_ladder_semantic_validation.patch"
+  },
+  "fresh_split": {
+    "verdict": "PASS",
+    "passed": 13,
+    "total": 13
+  },
+  "runtime_import_probe": "PASS"
+}
