@@ -1,0 +1,17 @@
+{
+  "record_id": "THRESHOLD-CHANGE-CONCURRENCY-REAL-EVIDENCE-01",
+  "passed": 8,
+  "total": 8,
+  "summary": [
+    "Eight concurrent threshold-change calls all returned signed APPLIED results.",
+    "The real HMAC ledger contained exactly eight records and verified as one contiguous chain.",
+    "The real asymmetric envelope chain had unique contiguous seq 0..7 with correct prev_hash links.",
+    "Every envelope cross-bound its corresponding full ledger hash.",
+    "All eight real Ed25519 signatures independently verified.",
+    "Threshold provenance survived every concurrent ledger and envelope commit."
+  ],
+  "boundary": "The threshold-change journal uses a dedicated ledger/envelope pair and an OS file lock. Unrelated writers that do not participate in the same lock must not share these files.",
+  "NOT_CLAIMED": [
+    "No bank KMS/HSM or external anchor was used."
+  ]
+}

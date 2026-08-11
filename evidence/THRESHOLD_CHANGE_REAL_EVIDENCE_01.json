@@ -1,0 +1,22 @@
+{
+  "record_id": "THRESHOLD-CHANGE-REAL-EVIDENCE-01",
+  "passed": 16,
+  "total": 16,
+  "real_components": [
+    "audit_integrity.py",
+    "receipt_envelope.py",
+    "receipt_signing.py"
+  ],
+  "summary": [
+    "Accepted BOUNDED change returns APPLIED only after a real signed receipt exists.",
+    "Rejected authority/bound/ratchet/FIXED attempts are also ledgered and receipted and do not change the effective value.",
+    "The envelope cross-binds the full 64-hex ledger hash and preserves threshold provenance.",
+    "Missing signer returns no new effective value and does not append a ledger record.",
+    "Signer failure can leave an internal REVIEW_ACCEPTED trace but produces no application receipt and returns no new effective value.",
+    "Provenance or ledger-hash tampering invalidates the real Ed25519 receipt."
+  ],
+  "NOT_CLAIMED": [
+    "No bank KMS/HSM or external anchor was used; development file-provider Ed25519 was used.",
+    "This record is evidence for the change-evidence boundary, not a claim that TW-v3 policy values have been approved."
+  ]
+}
