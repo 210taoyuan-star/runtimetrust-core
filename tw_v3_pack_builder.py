@@ -29,6 +29,7 @@ CODES = (
     "SOURCE_ARTIFACT_SHAPE_UNSUPPORTED",
     "APPROVAL_SPEC_INVALID",
     "APPROVAL_SOURCE_MISMATCH",
+    "APPROVAL_NOT_APPROVED",
     "APPROVAL_SIGNOFF_MISSING",
     "APPROVAL_FIELD_MISSING",
     "BOUND_INVALID",
@@ -99,6 +100,9 @@ def load_approval(path: Path, source_sha: str) -> dict:
     if doc.get("source_artifact_sha256") != source_sha:
         _die("APPROVAL_SOURCE_MISMATCH",
              f"approval={doc.get('source_artifact_sha256')}, source={source_sha}")
+    if doc.get("status") != "APPROVED":
+        _die("APPROVAL_NOT_APPROVED",
+             f"status={doc.get('status')!r}; builder requires explicit APPROVED state")
     if not str(doc.get("approved_by", "")).strip() or not str(doc.get("approved_at", "")).strip():
         _die("APPROVAL_SIGNOFF_MISSING", "approved_by and approved_at are required")
 
