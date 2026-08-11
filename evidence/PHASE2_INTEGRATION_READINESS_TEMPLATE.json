@@ -1,0 +1,25 @@
+{
+  "spec": "runtimetrust-production-iv-readiness-input-v1",
+  "kms": {
+    "phase": "PENDING_REAL_BANK_ENDPOINT",
+    "hsm_backed": false,
+    "exact_runtime_hash_signed": false,
+    "signature_verified": false,
+    "private_key_exported": false,
+    "evidence_sha256": ""
+  },
+  "witness": {
+    "phase": "PENDING_REAL_EXTERNAL_ENDPOINT",
+    "external": false,
+    "proof_verified": false,
+    "max_unanchored_records_allowed": null,
+    "max_unanchored_records_observed": null,
+    "evidence_sha256": ""
+  },
+  "delivery": {
+    "rebuilt": false,
+    "delivery_sha256": "",
+    "lc04_rerun_pass": false,
+    "lc04_evidence_sha256": ""
+  }
+}
