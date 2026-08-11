@@ -1,0 +1,19 @@
+{
+  "record_id": "THRESHOLD-CHANGE-REPLAY-REAL-EVIDENCE-01",
+  "passed": 10,
+  "total": 10,
+  "summary": [
+    "Restart replay from a real signed receipt chain reconstructs the latest accepted threshold value.",
+    "Rejected receipts remain history but do not change replay state.",
+    "Replay without an external verifier is refused with VERIFIER_REQUIRED.",
+    "Tampered signed chains are rejected before state replay.",
+    "Receipts bound to a different pack provenance are refused.",
+    "Missing predecessor changes are detected as state forks.",
+    "An internal ledger-only REVIEW_ACCEPTED trace with no signed receipt is not effective after restart.",
+    "Duplicate change IDs are refused."
+  ],
+  "NOT_CLAIMED": [
+    "The test harness verifier uses the real receipt_signing hash/signature semantics; production should supply the canonical receipt-chain verifier.",
+    "No bank KMS/HSM or external anchor was used."
+  ]
+}
