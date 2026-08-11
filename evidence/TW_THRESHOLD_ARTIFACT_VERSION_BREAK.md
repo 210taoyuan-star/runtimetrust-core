@@ -2,11 +2,13 @@
 
 Date: 2026-08-11
 
-This note prevents two different generations of the TW threshold artifact from being mistaken for one canonical snapshot.
+This note prevents different generations of the TW threshold artifact from being mistaken for one canonical snapshot.
 
-## Recovered source artifact
+## Recovered historical pack identity
 
-A recovered `tw-threshold-v1` artifact has SHA-256:
+The historical pre-typed TW pack is now internally closed at the byte-identity level.
+
+Recovered `tw-threshold-v1.json` SHA-256:
 
 `fbaee06a20b8b3db3441711792204455ff6c3f7dfc5f4c595b263afe4d919375`
 
@@ -25,6 +27,17 @@ Its shape is pre-typed / schema-1 style:
 
 The threshold values are bare numbers; there is no per-value `adjustability`, `authority`, `direction`, `bound`, or `ratchet` object.
 
+Two exact historical compositions are also recovered:
+
+- `tw-v1.json` SHA-256 `6c44f3f521af41bc2459418267baaaf6a1754a5eb352a6ad6f36d5f7ee7311ec`
+- `tw-v2.json` SHA-256 `75996ef12cf72418461299fb20eff4d9f404971bf5151ec8fb005e27b9d1379f`
+
+Both compositions reference `../modules/tw-threshold-v1.json` and both carry the exact SHA-256 `fbaee06a...9375`. This proves that the recovered module and the two recovered compositions belong to one coherent historical rule-tree generation.
+
+The recovered delivery assembler, SHA-256 `3ef4fe53175d830d46b134f40567ad0e9bb6e476d7341ddcbb762f70977eee08`, copies `RUNTIMETRUST_regrule_v1/modules` and `RUNTIMETRUST_regrule_v1/compositions` directly into the bank delivery tree. Therefore these historical composition/module identities are relevant to the actual delivery source tree, not merely isolated development files.
+
+See also `evidence/HISTORICAL_TW_PACK_IDENTITY_01.json`.
+
 ## Recovered PACK-02 acceptance source
 
 The recovered PACK-02 script has SHA-256:
@@ -37,21 +50,22 @@ It proves that a later pack snapshot existed because its tamper control executes
 doc["payload"]["thresholds"]["zh"]["value"] = 0.99
 ```
 
-That operation is only valid after `thresholds.zh` became a typed object. The same acceptance source also explicitly references `tw-v1` and `tw-v2` coexisting and requiring explicit `RRCA_COMPOSITION_ID` selection.
+That operation is only valid after `thresholds.zh` became a typed object. The same acceptance source explicitly references `tw-v1` and `tw-v2` coexisting and requiring explicit `RRCA_COMPOSITION_ID` selection.
 
 ## Conclusion
 
-The recovered schema-1 `tw-threshold-v1` bytes and the PACK-02 acceptance script are **not the same post-migration pack snapshot**.
+The historical schema-1 pack identity is now recovered, but it is **not** the later typed PACK-02 snapshot.
 
 Therefore:
 
-1. The schema-1 artifact is a valid migration source / historical identity anchor.
-2. It must **not** be presented as the typed schema-2 canonical TW pack used by PACK-02.
-3. The exact post-typing TW threshold-module bytes and exact TW composition bytes are still unrecovered.
-4. A future canonical TW pack should be created as a new versioned migration target (not by silently rewriting the historical artifact), and should carry an explicit source-artifact digest linking back to the schema-1 bytes.
+1. The recovered schema-1 module plus `tw-v1` / `tw-v2` compositions form a valid historical migration source and identity anchor.
+2. They must **not** be presented as the typed canonical pack used by PACK-02.
+3. The exact post-typing TW threshold-module bytes and the corresponding post-typing composition bytes remain unrecovered.
+4. A future canonical TW pack may be created as a new explicitly versioned migration target, but missing typed classifications/hard bounds must not be guessed.
+5. Any new rule tree must receive a fresh SPLIT acceptance bound to the exact rule-tree digest; the recovered assembler otherwise allows stale SPLIT evidence to be paired with changed rule bytes. See `evidence/DELIVERY_RULE_TREE_ACCEPTANCE_BINDING.md`.
 
 ## NOT_CLAIMED
 
-- This note does not reconstruct or guess the missing `tw-v1.json` / `tw-v2.json` contents.
-- This note does not assign missing hard bounds or adjustability classifications that are absent from the recovered schema-1 artifact.
+- This note does not reconstruct the missing post-typing `tw-threshold-v1` or post-typing `tw-v1` / `tw-v2` bytes.
+- This note does not assign missing hard bounds or adjustability classifications absent from the recovered historical artifact.
 - This note does not close the two artifact-level items in Issue #4.
