@@ -145,8 +145,6 @@ def import_f1():
 
 
 def legacy_reference(ctx: dict) -> dict:
-    # Frozen v2.5 policy semantics only; data-quality handling is exercised
-    # separately by the canonical runtime source.
     F = "F0"
     rank = {"F0":0,"F1":1,"F2":2,"F3":3}
     def maxf(a,b): return a if rank[a] >= rank[b] else b
@@ -183,6 +181,9 @@ def legacy_reference(ctx: dict) -> dict:
 
 class FiduciaryJurisdictionPackTests(unittest.TestCase):
     def setUp(self):
+        self._env_before = {
+            k: os.environ.get(k) for k in ("RRCA_JURISDICTION", "RRCA_COMPOSITION_ID")
+        }
         self.fx = UnifiedPackFixture()
         self.fx.add("TW","tw-v1",0.05,22,15)
         self.fx.add("SG-DEMO","sgdemo-v1",0.10,18,12)
@@ -195,6 +196,11 @@ class FiduciaryJurisdictionPackTests(unittest.TestCase):
     def tearDown(self):
         ts._RULES = self.old_t
         frs._RULES = self.old_f
+        for k, v in self._env_before.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         self.fx.close()
 
     def use(self, jurisdiction, composition):
