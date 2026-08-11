@@ -1,0 +1,47 @@
+{
+  "record_id": "APPROVAL-ASYMMETRIC-TRUST-CLOSURE-01",
+  "date": "2026-08-11",
+  "canonical_base_sha256": "ca69877f288fbac77721a4ed22aac24c246b57f6c557efba5ffefa27b299258c",
+  "patched_candidate_sha256": "f2d4cd1cb6ff671bb3e09491fd7ca469cf3e35174f2c21012f405305f95c9ef7",
+  "patch_sha256": "1a989adb9d67a5197dd32f921b4774e03b77c198dc98532c62e2049b12835b56",
+  "formal_status": "CANDIDATE_NOT_RELEASED",
+  "result": {
+    "passed": 16,
+    "total": 16,
+    "verdict": "PASS"
+  },
+  "backward_compatibility": {
+    "hmac_signature_bytes": "IDENTICAL_TO_FROZEN",
+    "verified_payload": "IDENTICAL_TO_FROZEN",
+    "steps_passed": "IDENTICAL_TO_FROZEN",
+    "provenance": "IDENTICAL_TO_FROZEN",
+    "legacy_constructor_trusted_keys": "SUPPORTED_AS_HMAC_ALIAS"
+  },
+  "public_key_trust_model": {
+    "mode": "PINNED_PUBLIC_KEY",
+    "algorithms": ["Ed25519", "ECDSA-P256-SHA256"],
+    "provisioning": "operator/out-of-band pinned public key by key_id",
+    "rotation": "distinct key_id; overlapping ACTIVE validity windows allowed; retire old id via REVOKED/disable/remove",
+    "revocation": "public-key trust record status plus existing approval-id revocation list",
+    "key_validity": "valid_from/valid_until enforced against verifier time",
+    "certificate_chain": "X.509 chain validation is unsupported in v1 and is a named fail-closed refusal",
+    "revocation_list_signature": "same algorithm-dispatched trust surface; HMAC legacy and pinned public-key signatures supported"
+  },
+  "negative_controls": [
+    "unknown signature algorithm -> APPROVAL_SIGNATURE_ALGORITHM_UNSUPPORTED",
+    "revoked public key -> APPROVAL_KEY_REVOKED",
+    "algorithm/key confusion -> APPROVAL_KEY_ALGORITHM_MISMATCH",
+    "key not yet valid -> APPROVAL_KEY_NOT_YET_VALID",
+    "key expired -> APPROVAL_KEY_EXPIRED",
+    "unvalidated X.509 chain -> APPROVAL_CERTIFICATE_CHAIN_UNSUPPORTED",
+    "ECDSA wrong curve -> APPROVAL_PUBLIC_KEY_INVALID",
+    "malformed signature encoding -> APPROVAL_SIGNATURE_FAILURE",
+    "payload tamper even with recomputed payload_hash -> APPROVAL_SIGNATURE_FAILURE"
+  ],
+  "NOT_CLAIMED": [
+    "No bank/operator KMS or HSM endpoint is exercised by this closure.",
+    "No X.509 certificate-chain trust or OCSP/CRL PKI validation is implemented; v1 uses pinned public keys.",
+    "No real external witness/anchor is exercised.",
+    "This is approval-evidence hardening, separate from decision-envelope signing and legacy ledger verification."
+  ]
+}
