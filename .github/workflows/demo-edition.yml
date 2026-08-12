@@ -71,3 +71,34 @@ jobs:
           name: RuntimeTrust-Offline-Demo-macOS-Python311
           path: offline_demo/dist/*.zip
           if-no-files-found: error
+
+  offline-python314:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Show target runtime
+        run: python -c "import platform,sys; print(platform.platform()); print(platform.machine()); print(sys.version)"
+
+      - name: Build Python 3.14 offline bundle
+        run: python offline_demo/build_offline_bundle.py
+
+      - name: Prove Python 3.14 no-index installation
+        run: |
+          rm -rf /tmp/runtimetrust-offline-proof-py314
+          mkdir -p /tmp/runtimetrust-offline-proof-py314
+          ZIP=$(find offline_demo/dist -name '*py314.zip' -print -quit)
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d /tmp/runtimetrust-offline-proof-py314
+          cd /tmp/runtimetrust-offline-proof-py314/RuntimeTrust_Offline_Demo
+          bash INSTALL_OFFLINE.command
+
+      - name: Upload Python 3.14 transferable offline ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuntimeTrust-Offline-Demo-macOS-Python314
+          path: offline_demo/dist/*py314.zip
+          if-no-files-found: error
