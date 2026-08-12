@@ -1,0 +1,52 @@
+name: demo-edition
+
+on:
+  push:
+    branches:
+      - demo-edition-v1
+    paths:
+      - 'demo_edition/**'
+      - 'offline_demo/**'
+      - 'safety_decision.py'
+      - 'runtime_threshold_policy.py'
+      - 'threshold_source.py'
+      - 'threshold_contract.py'
+      - 'artifacts/kms-binding-phase-a/receipt_signing.py'
+      - 'independent_verification/verify_receipts_offline.py'
+      - '.github/workflows/demo-edition.yml'
+  pull_request:
+    paths:
+      - 'demo_edition/**'
+      - 'offline_demo/**'
+      - '.github/workflows/demo-edition.yml'
+
+jobs:
+  demo-acceptance:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install live demo dependencies
+        run: python -m pip install -r demo_edition/requirements.txt
+      - name: Run real-backend demo scenarios
+        run: python demo_edition/test_demo.py
+      - name: Build offline bundle and wheelhouse
+        run: python offline_demo/build_offline_bundle.py
+      - name: Inspect offline artifact
+        run: |
+          ls -lh offline_demo/dist
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          zips=list(Path('offline_demo/dist').glob('*.zip'))
+          assert len(zips)==1, zips
+          with zipfile.ZipFile(zips[0]) as z:
+              names=set(z.namelist())
+              assert any(n.endswith('/wheelhouse/') is False and '/wheelhouse/' in n for n in names)
+              assert any(n.endswith('/SHA256_MANIFEST.json') for n in names)
+              assert any(n.endswith('/INSTALL_OFFLINE.command') for n in names)
+              assert any(n.endswith('/app/demo_edition/runtime_demo.py') for n in names)
+          print('OFFLINE_ARTIFACT_STRUCTURE PASS')
+          PY
