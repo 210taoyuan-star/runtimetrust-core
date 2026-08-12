@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import safety_decision  # real repository S-axis core
+from ai_command_validation import validate_ai_command
 from independent_verification import verify_receipts_offline as offline_verifier
 
 
@@ -160,6 +161,9 @@ def _ai_fixture(scenario: str) -> tuple[dict, list[float]]:
 
 def _base_decision(scenario: str):
     proposal, probabilities = _ai_fixture(scenario)
+    # The AI proposal must satisfy the command contract before any decision or
+    # bank-core path is evaluated. The validator never guesses/corrects typos.
+    proposal = validate_ai_command(proposal)
     core = safety_decision.decide(probabilities, "zh", DemoThresholdPolicy())
     return proposal, probabilities, core
 
@@ -187,6 +191,8 @@ def run_scenario(scenario: str) -> dict:
         "ai": proposal,
         "probabilities": probabilities,
         "runtime_core": core,
+        "command_validator_module": "ai_command_validation.validate_ai_command",
+        "command_validation": "PASS",
         "core_module": "safety_decision.decide",
         "receipt_signer_module": "artifacts/kms-binding-phase-a/receipt_signing.py",
         "offline_verifier_module": "independent_verification/verify_receipts_offline.py",
@@ -288,6 +294,7 @@ class Handler(SimpleHTTPRequestHandler):
                 200,
                 {
                     "status": "READY",
+                    "command_validator": "LOADED",
                     "runtime_core": "LOADED",
                     "receipt_signer": "LOADED",
                     "offline_verifier": "LOADED",
@@ -314,7 +321,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main() -> None:
     host, port = "127.0.0.1", 8765
     print("RuntimeTrust Demo Edition v1")
-    print("REAL CORE: safety_decision + receipt_signing + offline verifier")
+    print("REAL CORE: command validator + safety_decision + receipt_signing + offline verifier")
     print("SIMULATED: AI proposal + demo policy + virtual KMS + fixture anchor")
     print(f"Open http://{host}:{port}")
     ThreadingHTTPServer((host, port), Handler).serve_forever()
