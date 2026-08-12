@@ -16,6 +16,7 @@ OUT_ROOT = Path(__file__).resolve().parent / "dist"
 BUILD_ROOT = Path(__file__).resolve().parent / ".build"
 
 FILES = [
+    "ai_command_validation.py",
     "safety_decision.py",
     "runtime_threshold_policy.py",
     "threshold_source.py",
@@ -62,7 +63,7 @@ if [ ! -d .venv ]; then
 fi
 source .venv/bin/activate
 python -m pip install --no-index --find-links "$(pwd)/wheelhouse" -r app/demo_edition/requirements.txt
-python -m py_compile app/demo_edition/runtime_demo.py
+python -m py_compile app/ai_command_validation.py app/demo_edition/runtime_demo.py
 (
   cd app/demo_edition
   ../../.venv/bin/python test_demo.py
@@ -70,6 +71,7 @@ python -m py_compile app/demo_edition/runtime_demo.py
 
 echo
 echo "NETWORK PACKAGE INDEX       NOT USED"
+echo "AI Command Validation       PASS"
 echo "RuntimeTrust Core           PASS"
 echo "Receipt Signing             PASS"
 echo "Offline Verifier            PASS"
@@ -104,9 +106,9 @@ offline / air-gapped demonstration environment.
 No external LLM, bank KMS/HSM, witness, CDN, telemetry, or package index is used
 during offline operation.
 
-The RuntimeTrust decision core, Phase-A receipt signer and offline verifier are
-real repository modules. AI proposals, policy metadata, KMS and anchors remain
-explicit demonstration fixtures. Production IV is not claimed.
+The RuntimeTrust AI-command validator, decision core, Phase-A receipt signer and
+offline verifier are real repository modules. AI proposals, policy metadata,
+KMS and anchors remain explicit demonstration fixtures. Production IV is not claimed.
 '''
 
 
