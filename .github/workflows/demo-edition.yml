@@ -28,12 +28,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Install live demo dependencies
         run: python -m pip install -r demo_edition/requirements.txt
+
       - name: Run real-backend demo scenarios
         run: python demo_edition/test_demo.py
+
       - name: Build offline bundle and wheelhouse
         run: python offline_demo/build_offline_bundle.py
+
       - name: Inspect offline artifact
         run: |
           ls -lh offline_demo/dist
@@ -44,9 +48,26 @@ jobs:
           assert len(zips)==1, zips
           with zipfile.ZipFile(zips[0]) as z:
               names=set(z.namelist())
-              assert any(n.endswith('/wheelhouse/') is False and '/wheelhouse/' in n for n in names)
+              assert any('/wheelhouse/' in n and not n.endswith('/wheelhouse/') for n in names)
               assert any(n.endswith('/SHA256_MANIFEST.json') for n in names)
               assert any(n.endswith('/INSTALL_OFFLINE.command') for n in names)
+              assert any(n.endswith('/RUN_OFFLINE.command') for n in names)
               assert any(n.endswith('/app/demo_edition/runtime_demo.py') for n in names)
           print('OFFLINE_ARTIFACT_STRUCTURE PASS')
           PY
+
+      - name: Prove offline no-index installation
+        run: |
+          rm -rf /tmp/runtimetrust-offline-proof
+          mkdir -p /tmp/runtimetrust-offline-proof
+          ZIP=$(find offline_demo/dist -name '*.zip' -print -quit)
+          unzip -q "$ZIP" -d /tmp/runtimetrust-offline-proof
+          cd /tmp/runtimetrust-offline-proof/RuntimeTrust_Offline_Demo
+          bash INSTALL_OFFLINE.command
+
+      - name: Upload transferable offline ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuntimeTrust-Offline-Demo-macOS-Python311
+          path: offline_demo/dist/*.zip
+          if-no-files-found: error
