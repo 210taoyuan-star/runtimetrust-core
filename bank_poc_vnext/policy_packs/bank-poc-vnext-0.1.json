@@ -1,0 +1,37 @@
+{
+  "spec": "runtimetrust-authorization-policy-v0.1",
+  "policy_id": "bank-poc-vnext",
+  "version": "0.1",
+  "default_effect": "DENY",
+  "combining_algorithm": "DENY_OVERRIDES",
+  "rules": [
+    {
+      "id": "deny-suspended-subject",
+      "effect": "DENY",
+      "reason_code": "AUTH_SUBJECT_SUSPENDED",
+      "when": {"subject_roles_any": ["SUSPENDED"]}
+    },
+    {
+      "id": "allow-customer-account-read",
+      "effect": "ALLOW",
+      "reason_code": "AUTH_ACCOUNT_READ_ALLOWED",
+      "when": {
+        "subject_roles_any": ["CUSTOMER"],
+        "action_names": ["READ_ONLY_RESPONSE"],
+        "resource_types": ["ACCOUNT"],
+        "jurisdictions": ["TW"]
+      }
+    },
+    {
+      "id": "review-customer-transfer",
+      "effect": "REVIEW",
+      "reason_code": "AUTH_TRANSFER_REQUIRES_REVIEW",
+      "when": {
+        "subject_roles_any": ["CUSTOMER"],
+        "action_names": ["EXECUTE_TRANSFER"],
+        "resource_types": ["PAYMENT"],
+        "jurisdictions": ["TW"]
+      }
+    }
+  ]
+}

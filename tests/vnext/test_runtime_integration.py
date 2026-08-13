@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import copy
+import importlib.util
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ed25519
+
+from bank_poc_vnext.authorization.verifier import verify_authorization_decision
+from bank_poc_vnext.decision_schema_v2 import verify_decision_v2
+from bank_poc_vnext.runtime import evaluate, issue_receipt
+from independent_verification import verify_receipts_offline
+from vnext.common import SafetyPolicy, command, policy, request
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_signer_module():
+    path = ROOT / "artifacts" / "kms-binding-phase-a" / "receipt_signing.py"
+    spec = importlib.util.spec_from_file_location("bank_poc_test_receipt_signing", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class RuntimeIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.signing = load_signer_module()
+
+    def evaluation(self):
+        return evaluate(command(), request(), policy(),
+                        [0.97, 0.01, 0.01, 0.01], "zh", SafetyPolicy())
+
+    def test_vnext_wraps_baseline_safety_result(self):
+        result = self.evaluation()
+        self.assertEqual(result["safety"]["route"], "ALLOW")
+        self.assertEqual(result["combined"]["route"], "ALLOW")
+        self.assertEqual(result["record"]["runtime_decision"], result["safety"])
+
+    def test_authorization_evidence_is_bound_into_existing_receipt(self):
+        private_key = ed25519.Ed25519PrivateKey.generate()
+        pem = private_key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            key_path = Path(directory) / "test-only-key.pem"
+            key_path.write_bytes(pem)
+            with patch.dict(os.environ, {"RRCA_RECEIPT_PRIVATE_KEY_FILE": str(key_path)}):
+                signer = self.signing.Signer(provider="file")
+                receipt = issue_receipt(self.evaluation(), signer)
+        key = serialization.load_pem_public_key(signer.public_key.public_pem.encode("ascii"))
+        pub = verify_receipts_offline.public_key_info_from_key(key)
+        anchor = {"record_hash": receipt["record_hash"], "seq": receipt["seq"]}
+        report = verify_receipts_offline.verify([receipt], pub, [anchor])
+        self.assertEqual(report["findings"], [])
+
+        tampered = copy.deepcopy(receipt)
+        tampered["record"]["authorization_decision"]["effect"] = "DENY"
+        report = verify_receipts_offline.verify([tampered], pub, [anchor])
+        codes = [finding["code"] for finding in report["findings"]]
+        self.assertIn("RECORD_HASH_MISMATCH", codes)
+
+    def test_recorded_authorization_semantics_replay(self):
+        result = self.evaluation()
+        report = verify_authorization_decision(
+            result["record"]["authorization_request"],
+            result["record"]["authorization_decision"], policy())
+        self.assertTrue(report["valid"])
+
+    def test_decision_v2_is_bound_and_self_consistent(self):
+        result = self.evaluation()
+        self.assertEqual(result["decision_v2"], result["record"]["decision_v2"])
+        self.assertEqual(result["decision_v2"]["final"]["route"], "ALLOW")
+        self.assertTrue(verify_decision_v2(result["decision_v2"])["valid"])
+
+
+if __name__ == "__main__":
+    unittest.main()
