@@ -2,12 +2,23 @@ from __future__ import annotations
 
 import copy
 import unittest
+from pathlib import Path
 
 from bank_poc_vnext.model_assurance import (
     assess_model_change,
     build_manifest,
     verify_model_assurance,
 )
+from bank_poc_vnext.model_assurance.model_registry import (
+    ModelRegistryError,
+    load_registry,
+    registered_models,
+    registry_provenance,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+REGISTRY = (ROOT / "bank_poc_vnext" / "model_assurance" / "approved_models"
+            / "bank-poc-vnext-0.2.json")
 
 H = {
     "weights": "1" * 64,
@@ -109,6 +120,23 @@ class ModelChangeAssuranceTests(unittest.TestCase):
             {"code": "MODEL_ASSURANCE_DECISION_MISMATCH", "field": "effect"},
             report["findings"],
         )
+
+    def test_committed_poc_registry_is_integrity_checked(self):
+        registry = load_registry(REGISTRY)
+        self.assertEqual(registry["approval_status"], "POC_BASELINE")
+        self.assertEqual(
+            registry["authority"], "RUNTIMETRUST_POC_NOT_BANK_APPROVED")
+        models = registered_models(registry)
+        result = assess_model_change(models["TEST_MODEL"], models)
+        self.assertEqual(result["effect"], "ALLOW")
+        self.assertEqual(
+            registry_provenance(registry)["registry_hash"], registry["registry_hash"])
+
+    def test_registry_tamper_is_refused(self):
+        registry = load_registry(REGISTRY)
+        registry["authority"] = "BANK_APPROVED"
+        with self.assertRaisesRegex(ModelRegistryError, "MODEL_REGISTRY_TAMPERED"):
+            load_registry(registry)
 
 
 if __name__ == "__main__":

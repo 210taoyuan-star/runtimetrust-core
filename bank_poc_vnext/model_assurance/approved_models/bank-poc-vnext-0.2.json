@@ -1,0 +1,19 @@
+{
+  "spec": "runtimetrust-model-registry-v0.2",
+  "registry_id": "bank-poc-vnext-model-registry",
+  "version": "0.2",
+  "approval_status": "POC_BASELINE",
+  "authority": "RUNTIMETRUST_POC_NOT_BANK_APPROVED",
+  "models": [
+    {
+      "spec": "runtimetrust-model-manifest-v0.2",
+      "model_id": "TEST_MODEL",
+      "model_version": "1.0",
+      "model_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "prompt_template_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "runtime_config_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+      "manifest_hash": "fa914cc3d6a4fe1fa1d2f63d08d01617421eba5aca5e6fd61927e4bdcfc3b9b4"
+    }
+  ],
+  "registry_hash": "b3d10d58a6ff4895b47fc924d48a37b9d395949566bc8ca27c4b1435636df863"
+}

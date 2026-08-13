@@ -40,6 +40,12 @@ or tampered manifests, identity mismatch, and version downgrade block. This
 phase does not perform uncertainty estimation, conformal prediction, calibration,
 or model-performance scoring.
 
+The committed registry under `model_assurance/approved_models` is explicitly a
+`POC_BASELINE` with authority `RUNTIMETRUST_POC_NOT_BANK_APPROVED`. Its canonical
+registry hash provides integrity and provenance for demonstrations but is not a
+substitute for a bank approval signature. Production promotion requires a
+bank-owned signed registry and trusted distribution path.
+
 Decision Schema v2 deterministically binds the authorization result, unchanged
 S-axis result and their composed final route. Its `decision_id` is SHA-256 over
 canonical schema bytes excluding only the ID itself. The complete v2 object is
