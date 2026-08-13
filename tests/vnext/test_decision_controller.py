@@ -6,6 +6,7 @@ from bank_poc_vnext.decision_controller import (
     DecisionCompositionError,
     combine,
     combine_with_model,
+    combine_with_uncertainty,
 )
 
 
@@ -47,6 +48,15 @@ class DecisionControllerTests(unittest.TestCase):
         self.assertEqual(
             combine_with_model(auth("ALLOW"), model, safety("ALLOW"))["route"],
             "BLOCK",
+        )
+
+    def test_uncertainty_hold_cannot_be_upgraded(self):
+        model = {"effect": "ALLOW", "change_codes": ["MODEL_UNCHANGED"]}
+        uncertainty = {"effect": "HOLD", "reason_codes": ["UNCERTAINTY_HIGH_ENTROPY"]}
+        self.assertEqual(
+            combine_with_uncertainty(
+                auth("ALLOW"), model, uncertainty, safety("ALLOW"))["route"],
+            "HOLD",
         )
 
 

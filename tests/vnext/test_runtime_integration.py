@@ -15,10 +15,19 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 from bank_poc_vnext.authorization.verifier import verify_authorization_decision
 from bank_poc_vnext.decision_schema_v2 import verify_decision_v2
 from bank_poc_vnext.decision_schema_v2_1 import verify_decision_v2_1
+from bank_poc_vnext.decision_schema_v2_2 import verify_decision_v2_2
 from bank_poc_vnext.model_assurance import build_manifest, verify_model_assurance
-from bank_poc_vnext.runtime import evaluate, evaluate_with_model_assurance, issue_receipt
+from bank_poc_vnext.runtime import (
+    evaluate,
+    evaluate_with_model_assurance,
+    evaluate_with_uncertainty_governance,
+    issue_receipt,
+)
+from bank_poc_vnext.uncertainty.policy import load_policy as load_uncertainty_policy
+from bank_poc_vnext.uncertainty.verifier import verify_uncertainty
 from independent_verification import verify_receipts_offline
 from vnext.common import SafetyPolicy, command, policy, request
+from vnext.test_uncertainty_layer import POLICY_PATH as UNCERTAINTY_POLICY_PATH
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,6 +64,13 @@ class RuntimeIntegrationTests(unittest.TestCase):
         return evaluate_with_model_assurance(
             command(), request(), policy(), current, {"TEST_MODEL": approved},
             [0.97, 0.01, 0.01, 0.01], "zh", SafetyPolicy())
+
+    def v03_evaluation(self, *, probabilities=None):
+        model = self.model_manifest()
+        return evaluate_with_uncertainty_governance(
+            command(), request(), policy(), model, {"TEST_MODEL": model},
+            probabilities or [0.97, 0.01, 0.01, 0.01],
+            load_uncertainty_policy(UNCERTAINTY_POLICY_PATH), "zh", SafetyPolicy())
 
     def test_vnext_wraps_baseline_safety_result(self):
         result = self.evaluation()
@@ -135,6 +151,44 @@ class RuntimeIntegrationTests(unittest.TestCase):
         pub = verify_receipts_offline.public_key_info_from_key(key)
         tampered = copy.deepcopy(receipt)
         tampered["record"]["model_manifest"]["model_hash"] = "9" * 64
+        anchor = {"record_hash": receipt["record_hash"], "seq": receipt["seq"]}
+        report = verify_receipts_offline.verify([tampered], pub, [anchor])
+        self.assertIn(
+            "RECORD_HASH_MISMATCH", [finding["code"] for finding in report["findings"]])
+
+    def test_v03_uses_same_distribution_for_uncertainty_and_safety(self):
+        result = self.v03_evaluation()
+        self.assertEqual(result["uncertainty"]["effect"], "ALLOW")
+        self.assertEqual(result["safety"]["route"], "ALLOW")
+        self.assertEqual(result["combined"]["route"], "ALLOW")
+        self.assertTrue(verify_decision_v2_2(result["decision_v2_2"])["valid"])
+        report = verify_uncertainty(
+            [0.97, 0.01, 0.01, 0.01], result["uncertainty"],
+            load_uncertainty_policy(UNCERTAINTY_POLICY_PATH))
+        self.assertTrue(report["valid"])
+
+    def test_v03_high_uncertainty_holds_execution(self):
+        result = self.v03_evaluation(probabilities=[0.25, 0.25, 0.25, 0.25])
+        self.assertEqual(result["authorization"]["effect"], "ALLOW")
+        self.assertEqual(result["model_assurance"]["effect"], "ALLOW")
+        self.assertEqual(result["uncertainty"]["effect"], "HOLD")
+        self.assertEqual(result["combined"]["route"], "HOLD")
+
+    def test_v03_uncertainty_tamper_breaks_existing_receipt(self):
+        private_key = ed25519.Ed25519PrivateKey.generate()
+        pem = private_key.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption())
+        with tempfile.TemporaryDirectory() as directory:
+            key_path = Path(directory) / "test-only-key.pem"
+            key_path.write_bytes(pem)
+            with patch.dict(os.environ, {"RRCA_RECEIPT_PRIVATE_KEY_FILE": str(key_path)}):
+                signer = self.signing.Signer(provider="file")
+                receipt = issue_receipt(self.v03_evaluation(), signer)
+        key = serialization.load_pem_public_key(signer.public_key.public_pem.encode("ascii"))
+        pub = verify_receipts_offline.public_key_info_from_key(key)
+        tampered = copy.deepcopy(receipt)
+        tampered["record"]["uncertainty_decision"]["effect"] = "BLOCK"
         anchor = {"record_hash": receipt["record_hash"], "seq": receipt["seq"]}
         report = verify_receipts_offline.verify([tampered], pub, [anchor])
         self.assertIn(

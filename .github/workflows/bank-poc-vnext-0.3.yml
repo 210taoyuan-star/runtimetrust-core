@@ -1,0 +1,32 @@
+name: bank-poc-vnext-0.3 uncertainty governance
+
+on:
+  push:
+    branches:
+      - codex/bank-poc-vnext-0.3-uncertainty-layer
+  pull_request:
+    paths:
+      - 'bank_poc_vnext/uncertainty/**'
+      - 'bank_poc_vnext/decision_schema_v2_2.py'
+      - 'bank_poc_vnext/decision_controller.py'
+      - 'bank_poc_vnext/runtime.py'
+      - 'tests/vnext/**'
+      - '.github/workflows/bank-poc-vnext-0.3.yml'
+
+jobs:
+  uncertainty-and-regression:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r demo_edition/requirements.txt
+      - name: Full baseline and vNext regression
+        run: python -m unittest discover -s tests -v
+      - name: Frozen demo acceptance
+        run: python demo_edition/test_demo.py
+      - name: KMS acceptance
+        run: python tests/kms_phase_a_acceptance.py
+      - name: Witness acceptance
+        run: python tests/witness_phase_a_acceptance.py

@@ -46,6 +46,22 @@ registry hash provides integrity and provenance for demonstrations but is not a
 substitute for a bank approval signature. Production promotion requires a
 bank-owned signed registry and trusted distribution path.
 
+## v0.3 descriptive uncertainty governance
+
+The v0.3 entry is `runtime.evaluate_with_uncertainty_governance`. It computes
+normalized entropy, top-1 probability, and the top-1/top-2 margin from the exact
+same probability vector consumed by the existing S-axis engine. It never accepts
+a model-authored confidence score.
+
+The hash-bound PoC policy maps descriptive distribution shapes to `ALLOW`,
+`REVIEW`, or `HOLD`; malformed distributions or policies produce `BLOCK` at the
+uncertainty boundary. Decision Schema v2.2 and the existing signed receipt bind
+the distribution hash, metrics, policy provenance, and final route.
+
+These metrics are not calibrated probabilities of correctness and provide no
+coverage or error-rate guarantee. Calibration, ground truth, exchangeability,
+and conformal risk bounds remain outside v0.3.
+
 Decision Schema v2 deterministically binds the authorization result, unchanged
 S-axis result and their composed final route. Its `decision_id` is SHA-256 over
 canonical schema bytes excluding only the ID itself. The complete v2 object is
