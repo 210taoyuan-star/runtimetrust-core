@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import unittest
 
-from bank_poc_vnext.decision_controller import DecisionCompositionError, combine
+from bank_poc_vnext.decision_controller import (
+    DecisionCompositionError,
+    combine,
+    combine_with_model,
+)
 
 
 def auth(effect):
@@ -30,6 +34,20 @@ class DecisionControllerTests(unittest.TestCase):
     def test_unknown_effect_fails_closed(self):
         with self.assertRaisesRegex(DecisionCompositionError, "AUTH_EFFECT_INVALID"):
             combine(auth("UNKNOWN"), safety("ALLOW"))
+
+    def test_model_hold_cannot_be_upgraded(self):
+        model = {"effect": "HOLD", "change_codes": ["MODEL_WEIGHTS_CHANGED"]}
+        self.assertEqual(
+            combine_with_model(auth("ALLOW"), model, safety("ALLOW"))["route"],
+            "HOLD",
+        )
+
+    def test_model_block_cannot_be_upgraded(self):
+        model = {"effect": "BLOCK", "change_codes": ["MODEL_NOT_REGISTERED"]}
+        self.assertEqual(
+            combine_with_model(auth("ALLOW"), model, safety("ALLOW"))["route"],
+            "BLOCK",
+        )
 
 
 if __name__ == "__main__":

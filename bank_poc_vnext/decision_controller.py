@@ -35,3 +35,30 @@ def combine(authorization: Mapping, safety: Mapping) -> dict:
         "safety_route": safety_route,
         "reason_codes": sorted(set(reasons)),
     }
+
+
+def combine_with_model(authorization: Mapping, model_assurance: Mapping,
+                       safety: Mapping) -> dict:
+    """Compose v0.2 controls without changing the v0.1 two-axis function."""
+    baseline = combine(authorization, safety)
+    model_effect = model_assurance.get("effect")
+    if model_effect not in {"ALLOW", "REVIEW", "HOLD", "BLOCK"}:
+        raise DecisionCompositionError("MODEL_ASSURANCE_EFFECT_INVALID")
+
+    if baseline["route"] == "BLOCK" or model_effect == "BLOCK":
+        route = "BLOCK"
+    elif model_effect == "HOLD":
+        route = "HOLD"
+    elif baseline["route"] == "REVIEW" or model_effect == "REVIEW":
+        route = "REVIEW"
+    else:
+        route = "ALLOW"
+    return {
+        "spec": "runtimetrust-combined-decision-v0.2",
+        "route": route,
+        "authorization_effect": baseline["authorization_effect"],
+        "model_assurance_effect": model_effect,
+        "safety_route": baseline["safety_route"],
+        "reason_codes": sorted(set(
+            baseline["reason_codes"] + list(model_assurance.get("change_codes", [])))),
+    }
