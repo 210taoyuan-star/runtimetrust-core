@@ -1,9 +1,6 @@
 name: bank-poc-vnext-0.3 uncertainty governance
 
 on:
-  push:
-    branches:
-      - codex/bank-poc-vnext-0.3-uncertainty-layer
   pull_request:
     paths:
       - 'bank_poc_vnext/uncertainty/**'
