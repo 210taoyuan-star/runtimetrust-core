@@ -1,8 +1,8 @@
 # RuntimeTrust bank-poc-vnext-0.1
 
-This package adds a deterministic authorization control layer around the frozen
-`demo-edition-v1` RuntimeTrust core. It does not replace or modify the S-axis
-decision engine, receipt signer, or offline receipt verifier.
+This package adds deterministic authorization and model-change assurance around
+the frozen `demo-edition-v1` RuntimeTrust core. It does not replace or modify
+the S-axis decision engine, receipt signer, or offline receipt verifier.
 
 ## Control flow
 
@@ -18,6 +18,33 @@ validate_ai_command
 Authorization is fail-closed: policy packs must use `DENY` as the default and
 `DENY_OVERRIDES` as their combining algorithm. A final `ALLOW` is possible only
 when both authorization and the existing safety core return `ALLOW`.
+
+## v0.2 model-change assurance
+
+The v0.2 entry is `runtime.evaluate_with_model_assurance`. Model identity enters
+through a strict, self-hashed manifest supplied independently of the AI command.
+The command's model name is only an untrusted claim and must match the manifest.
+
+```text
+authorization
+  -> model manifest validation and registered-baseline comparison
+  -> existing safety_decision.decide
+  -> BLOCK > HOLD > REVIEW > ALLOW composition
+  -> Decision Schema v2.1
+  -> existing receipt signer
+```
+
+Prompt-only or version-only changes require review. Model-weight or runtime
+configuration changes hold execution for revalidation. Unknown models, missing
+or tampered manifests, identity mismatch, and version downgrade block. This
+phase does not perform uncertainty estimation, conformal prediction, calibration,
+or model-performance scoring.
+
+The committed registry under `model_assurance/approved_models` is explicitly a
+`POC_BASELINE` with authority `RUNTIMETRUST_POC_NOT_BANK_APPROVED`. Its canonical
+registry hash provides integrity and provenance for demonstrations but is not a
+substitute for a bank approval signature. Production promotion requires a
+bank-owned signed registry and trusted distribution path.
 
 Decision Schema v2 deterministically binds the authorization result, unchanged
 S-axis result and their composed final route. Its `decision_id` is SHA-256 over
