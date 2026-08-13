@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RuntimeTrust Demo Edition</title>
+<style>
+:root{--bg:#07111f;--panel:#0d1b2a;--text:#edf6ff;--muted:#9bb0c4;--blue:#58d0ff;--g:#43e69a;--y:#ffd166;--r:#ff5f6d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -15%,#17354e,#07111f 50%,#040a11);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+header{padding:16px 24px;border-bottom:1px solid #173047;display:flex;justify-content:space-between;align-items:center}.brand{font-size:24px;font-weight:900}.sub{font-size:12px;color:var(--muted)}.badge{font-size:11px;border:1px solid #74591a;background:#28200c;color:#ffdf8b;padding:7px 10px;border-radius:99px}
+main{padding:20px 24px}.toolbar{display:flex;gap:9px;margin-bottom:16px;flex-wrap:wrap}button{background:#10263a;color:white;border:1px solid #2b4b65;border-radius:11px;padding:10px 13px;font-weight:800;cursor:pointer}button:hover{border-color:var(--blue)}
+.flow{display:grid;grid-template-columns:1fr 70px 1fr 70px 1.1fr 70px 1fr;align-items:center}.node{min-height:130px;border:1px solid #294760;border-radius:18px;background:#0c1b2a;padding:15px;transition:.35s}.node.active{transform:scale(1.035);border-color:var(--blue);box-shadow:0 0 28px #58d0ff33}.node h3{margin:5px 0}.node p{font-size:12px;color:var(--muted);line-height:1.5;margin:0}.arrow{text-align:center;color:#53758f;font-size:25px}
+.mid{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:18px}.signal{display:flex;gap:15px;align-items:center;border:1px solid #294760;background:#0b1928;border-radius:18px;padding:16px}.traffic{width:72px;background:#03070a;border:2px solid #304858;border-radius:20px;padding:9px;display:grid;gap:7px}.light{width:50px;height:50px;border-radius:50%;opacity:.15}.red{background:var(--r)}.yellow{background:var(--y)}.green{background:var(--g)}.light.on{opacity:1}.red.on{box-shadow:0 0 26px var(--r)}.yellow.on{box-shadow:0 0 26px var(--y)}.green.on{box-shadow:0 0 26px var(--g)}.decision{font-size:35px;font-weight:950}.reason{font-size:12px;color:var(--muted);line-height:1.5}
+.subtitle{border:1px solid #38546b;border-radius:16px;background:#040b12;padding:16px 20px;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;min-height:90px}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.panel{border:1px solid #294760;border-radius:18px;background:#0a1724;padding:14px;min-height:250px;overflow:auto}.panel h4{margin:0 0 10px}.mono{white-space:pre-wrap;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#c9d9e7}.small{font-size:11px;color:var(--muted)}.ok{color:var(--g)}.warn{color:var(--y)}.bad{color:var(--r)}
+</style>
+</head>
+<body>
+<header><div><div class="brand">RUNTIMETRUST Demo Edition</div><div class="sub">Live backend: real safety_decision + receipt_signing + offline verifier</div></div><div class="badge">SIMULATED AI / VIRTUAL KMS · NOT BANK PRODUCTION</div></header>
+<main>
+<div class="toolbar">
+<button onclick="runScenario('normal')">🟢 正常查詢</button>
+<button onclick="runScenario('high_risk')">🟡 高風險匯款</button>
+<button onclick="runScenario('kms_outage')">🟡 KMS 故障</button>
+<button onclick="runScenario('tamper')">🔴 Receipt 竄改</button>
+<button onclick="checkHealth()">⚙️ 安裝狀態</button>
+</div>
+<div class="flow">
+<div class="node" id="user"><h3>👤 User</h3><p id="userText">選擇一個情境</p></div><div class="arrow">→</div>
+<div class="node" id="ai"><h3>🤖 AI / LLM Agent</h3><p id="aiText">Simulated scenario fixture</p></div><div class="arrow">→</div>
+<div class="node" id="rt"><h3>🛡️ RuntimeTrust</h3><p id="rtText">等待真實 backend decision</p></div><div class="arrow">→</div>
+<div class="node" id="bank"><h3>🏦 Bank Core</h3><p id="bankText">WAITING</p></div>
+</div>
+<div class="mid">
+<div class="signal"><div class="traffic"><div class="light red" id="red"></div><div class="light yellow" id="yellow"></div><div class="light green" id="green"></div></div><div><div class="small">RUNTIMETRUST REACTION</div><div class="decision" id="decision">—</div><div class="reason" id="reason">尚未執行情境</div></div></div>
+<div class="subtitle" id="subtitle">AI 提出動作 → RuntimeTrust 真實後端判斷 → UI 才亮燈</div>
+</div>
+<div class="bottom">
+<div class="panel"><h4>🧾 Decision Receipt</h4><div class="small" id="receiptStatus">NOT GENERATED</div><div class="mono" id="receipt">—</div></div>
+<div class="panel"><h4>🔍 Live Evidence</h4><div class="mono" id="evidence">按上方情境開始</div></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function lights(c){['red','yellow','green'].forEach(x=>$(x).classList.remove('on'));if(c)$(c.toLowerCase()).classList.add('on')}
+function active(id,on=true){$(id).classList.toggle('active',on)}
+async function checkHealth(){let r=await fetch('/api/health');let j=await r.json();$('evidence').textContent=JSON.stringify(j,null,2);$('subtitle').textContent='RuntimeTrust Demo Edition 安裝完成；核心模組已載入。'}
+async function runScenario(s){lights();$('decision').textContent='…';$('receipt').textContent='—';$('receiptStatus').textContent='WAITING';$('evidence').textContent='Calling RuntimeTrust backend…';
+active('user');await sleep(350);active('user',false);active('ai');await sleep(450);active('ai',false);active('rt');$('subtitle').textContent='AI 已提出動作，現在由 RuntimeTrust 真實 backend 判斷。';
+let r=await fetch('/api/scenario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario:s})});let j=await r.json();active('rt',false);if(!r.ok){$('evidence').textContent=JSON.stringify(j,null,2);$('subtitle').textContent='Backend error';return}
+$('userText').textContent=j.ai.user_request;$('aiText').textContent=j.ai.proposed_action;$('rtText').textContent='core: '+j.core_module+' · route: '+j.execution_route;$('bankText').textContent=j.bank_core;lights(j.traffic_light);$('decision').textContent=j.execution_route;$('reason').textContent=j.runtime_core?.severity ? 'severity '+j.runtime_core.severity+' · '+(j.tamper_finding||j.kms?.error||'core decision') : (j.tamper_finding||j.kms?.error||'');
+if(j.execution_route==='ALLOW')$('subtitle').textContent='🟢 RuntimeTrust 回傳 ALLOW，Bank Core 才允許執行。';else if(j.execution_route==='REVIEW')$('subtitle').textContent='🟡 RuntimeTrust 回傳 REVIEW，高風險動作不直接進 Bank Core。';else if(j.execution_route==='HOLD')$('subtitle').textContent='🟡 KMS 發生故障，RuntimeTrust HOLD，而且不 fallback 本機 key。';else $('subtitle').textContent='🔴 Offline verifier 發現 RECORD_HASH_MISMATCH，RuntimeTrust BLOCK。';
+if(j.receipt){$('receiptStatus').textContent=j.receipt_status;$('receipt').textContent=JSON.stringify(j.receipt,null,2)}else{$('receiptStatus').textContent=j.receipt_status;$('receipt').textContent='No receipt emitted'}
+$('evidence').textContent=JSON.stringify({runtime_core:j.runtime_core,kms:j.kms,verification:j.verification,tamper_finding:j.tamper_finding,claim_boundary:j.claim_boundary},null,2);active('bank');await sleep(500);active('bank',false)}
+checkHealth();
+</script>
+</body></html>

@@ -1,0 +1,104 @@
+name: demo-edition
+
+on:
+  push:
+    branches:
+      - demo-edition-v1
+    paths:
+      - 'demo_edition/**'
+      - 'offline_demo/**'
+      - 'safety_decision.py'
+      - 'runtime_threshold_policy.py'
+      - 'threshold_source.py'
+      - 'threshold_contract.py'
+      - 'artifacts/kms-binding-phase-a/receipt_signing.py'
+      - 'independent_verification/verify_receipts_offline.py'
+      - '.github/workflows/demo-edition.yml'
+  pull_request:
+    paths:
+      - 'demo_edition/**'
+      - 'offline_demo/**'
+      - '.github/workflows/demo-edition.yml'
+
+jobs:
+  demo-acceptance:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install live demo dependencies
+        run: python -m pip install -r demo_edition/requirements.txt
+
+      - name: Run real-backend demo scenarios
+        run: python demo_edition/test_demo.py
+
+      - name: Build offline bundle and wheelhouse
+        run: python offline_demo/build_offline_bundle.py
+
+      - name: Inspect offline artifact
+        run: |
+          ls -lh offline_demo/dist
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          zips=list(Path('offline_demo/dist').glob('*.zip'))
+          assert len(zips)==1, zips
+          with zipfile.ZipFile(zips[0]) as z:
+              names=set(z.namelist())
+              assert any('/wheelhouse/' in n and not n.endswith('/wheelhouse/') for n in names)
+              assert any(n.endswith('/SHA256_MANIFEST.json') for n in names)
+              assert any(n.endswith('/INSTALL_OFFLINE.command') for n in names)
+              assert any(n.endswith('/RUN_OFFLINE.command') for n in names)
+              assert any(n.endswith('/app/demo_edition/runtime_demo.py') for n in names)
+          print('OFFLINE_ARTIFACT_STRUCTURE PASS')
+          PY
+
+      - name: Prove offline no-index installation
+        run: |
+          rm -rf /tmp/runtimetrust-offline-proof
+          mkdir -p /tmp/runtimetrust-offline-proof
+          ZIP=$(find offline_demo/dist -name '*.zip' -print -quit)
+          unzip -q "$ZIP" -d /tmp/runtimetrust-offline-proof
+          cd /tmp/runtimetrust-offline-proof/RuntimeTrust_Offline_Demo
+          bash INSTALL_OFFLINE.command
+
+      - name: Upload transferable offline ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuntimeTrust-Offline-Demo-macOS-Python311
+          path: offline_demo/dist/*.zip
+          if-no-files-found: error
+
+  offline-python314:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Show target runtime
+        run: python -c "import platform,sys; print(platform.platform()); print(platform.machine()); print(sys.version)"
+
+      - name: Build Python 3.14 offline bundle
+        run: python offline_demo/build_offline_bundle.py
+
+      - name: Prove Python 3.14 no-index installation
+        run: |
+          rm -rf /tmp/runtimetrust-offline-proof-py314
+          mkdir -p /tmp/runtimetrust-offline-proof-py314
+          ZIP=$(find offline_demo/dist -name '*py314.zip' -print -quit)
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d /tmp/runtimetrust-offline-proof-py314
+          cd /tmp/runtimetrust-offline-proof-py314/RuntimeTrust_Offline_Demo
+          bash INSTALL_OFFLINE.command
+
+      - name: Upload Python 3.14 transferable offline ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuntimeTrust-Offline-Demo-macOS-Python314
+          path: offline_demo/dist/*py314.zip
+          if-no-files-found: error

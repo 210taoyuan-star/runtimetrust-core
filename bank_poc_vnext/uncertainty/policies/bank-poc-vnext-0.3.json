@@ -1,0 +1,15 @@
+{
+  "spec": "runtimetrust-uncertainty-policy-v0.3",
+  "policy_id": "bank-poc-vnext-uncertainty",
+  "version": "0.3",
+  "authority": "RUNTIMETRUST_POC_DESCRIPTIVE_NOT_CALIBRATED",
+  "review": {
+    "max_normalized_entropy": 0.55,
+    "min_top1_top2_margin": 0.35
+  },
+  "hold": {
+    "max_normalized_entropy": 0.8,
+    "min_top1_top2_margin": 0.15
+  },
+  "policy_hash": "1e073244f5efcdbc4e7b96f36bde2b836aa707c56c612d5cf1dd9ebf1c0570f9"
+}
