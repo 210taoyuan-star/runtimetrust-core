@@ -62,3 +62,30 @@ def combine_with_model(authorization: Mapping, model_assurance: Mapping,
         "reason_codes": sorted(set(
             baseline["reason_codes"] + list(model_assurance.get("change_codes", [])))),
     }
+
+
+def combine_with_uncertainty(authorization: Mapping, model_assurance: Mapping,
+                             uncertainty: Mapping, safety: Mapping) -> dict:
+    """Compose v0.3 while preserving all earlier composition APIs."""
+    baseline = combine_with_model(authorization, model_assurance, safety)
+    uncertainty_effect = uncertainty.get("effect")
+    if uncertainty_effect not in {"ALLOW", "REVIEW", "HOLD", "BLOCK"}:
+        raise DecisionCompositionError("UNCERTAINTY_EFFECT_INVALID")
+    if baseline["route"] == "BLOCK" or uncertainty_effect == "BLOCK":
+        route = "BLOCK"
+    elif baseline["route"] == "HOLD" or uncertainty_effect == "HOLD":
+        route = "HOLD"
+    elif baseline["route"] == "REVIEW" or uncertainty_effect == "REVIEW":
+        route = "REVIEW"
+    else:
+        route = "ALLOW"
+    return {
+        "spec": "runtimetrust-combined-decision-v0.3",
+        "route": route,
+        "authorization_effect": baseline["authorization_effect"],
+        "model_assurance_effect": baseline["model_assurance_effect"],
+        "uncertainty_effect": uncertainty_effect,
+        "safety_route": baseline["safety_route"],
+        "reason_codes": sorted(set(
+            baseline["reason_codes"] + list(uncertainty.get("reason_codes", [])))),
+    }
