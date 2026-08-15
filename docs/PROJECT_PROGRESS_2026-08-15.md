@@ -227,7 +227,7 @@ Suggested interactive cases:
 - normal allowed action;
 - authorization/policy conflict;
 - model revision or weight change;
-- registry/manfiest tamper;
+- registry/manifest tamper;
 - high uncertainty -> HOLD;
 - receipt tamper -> independent verification failure.
 
