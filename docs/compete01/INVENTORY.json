@@ -1,0 +1,69 @@
+{
+  "schema": "rrca.compete.inventory.v0.1",
+  "date": "2026-12-07",
+  "baseline": "fff7a259fb9e1a97c7af41e714f61bb1c34eec58",
+  "evidence_level": "PINNED_README_AND_PUBLIC_DOCS_NOT_EXECUTED",
+  "competitors": [
+    {
+      "name": "OpenShell",
+      "repository": "ai-openshell/openshell",
+      "commit": "fd7ab6aa4ed72a3077ca2acc33fdec4162b41dd2",
+      "license": "Apache-2.0",
+      "strategy": "REUSE",
+      "scope": "Sandbox, egress, credential isolation; resource-side gateway required",
+      "source": "https://github.com/ai-openshell/openshell/blob/fd7ab6aa4ed72a3077ca2acc33fdec4162b41dd2/README.md",
+      "tested": false,
+      "dependency_approved": false
+    },
+    {
+      "name": "Microsoft AGT",
+      "repository": "microsoft/agent-governance-toolkit",
+      "commit": "3483c7f18b4dba867557657dd2198da5bfda048b",
+      "license": "MIT",
+      "strategy": "INTEGRATE_AND_COMPARE",
+      "scope": "Plugin and policy providers; compare kernel and interception",
+      "source": "https://github.com/microsoft/agent-governance-toolkit/blob/3483c7f18b4dba867557657dd2198da5bfda048b/README.md",
+      "tested": false,
+      "dependency_approved": false
+    },
+    {
+      "name": "OATI",
+      "repository": "Intelliger-ai/oati",
+      "commit": "d8499baba24cd5aaa05aa07dc0113a7023e85972",
+      "license": "Apache-2.0",
+      "strategy": "INTEROPERATE_AND_COMPARE",
+      "scope": "Passport, Mandate, transaction envelope, receipts; developer preview, independent review pending",
+      "source": "https://github.com/Intelliger-ai/oati/blob/d8499baba24cd5aaa05aa07dc0113a7023e85972/README.md",
+      "tested": false,
+      "dependency_approved": false
+    },
+    {
+      "name": "AgentAction",
+      "repository": "dinpd/AgentAction",
+      "commit": "9f9aadf5dbda2bbceecedf03d4832a8fb205aa47",
+      "license": "Apache-2.0",
+      "strategy": "COMPARE",
+      "scope": "Action gate, JIT, idempotency, provider middleware; compare synthetic workflows",
+      "source": "https://github.com/dinpd/AgentAction/blob/9f9aadf5dbda2bbceecedf03d4832a8fb205aa47/README.md",
+      "tested": false,
+      "dependency_approved": false
+    },
+    {
+      "name": "Agent Custody",
+      "repository": "svayatta/agent-custody",
+      "commit": "fcb31268b94ff86cd58c5c8067e7c245353ec742",
+      "license": "Apache-2.0",
+      "strategy": "INTEROPERATE_AND_COMPARE",
+      "scope": "Cedar/Rego gateway, signed receipts, offline verifier; SCITT mapping not conformance",
+      "source": "https://github.com/svayatta/agent-custody/blob/fcb31268b94ff86cd58c5c8067e7c245353ec742/README.md",
+      "tested": false,
+      "dependency_approved": false
+    }
+  ],
+  "claim_boundary": {
+    "superiority": false,
+    "patent_novelty": false,
+    "partner_agreement": false,
+    "production_approval": false
+  }
+}
