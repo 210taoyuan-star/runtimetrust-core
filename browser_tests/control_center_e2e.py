@@ -1,5 +1,6 @@
 """Real Chromium acceptance, separate from unittest regression. Synthetic localhost only."""
 import json
+import os
 import tempfile
 import threading
 from pathlib import Path
@@ -30,13 +31,20 @@ def main():
         results=[]
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch()
-                context=browser.new_context(accept_downloads=True,viewport={"width":1440,"height":1100})
+                profile=os.environ.get("RRCA_BROWSER_PROFILE","chromium-desktop")
+                profiles={"chromium-desktop":("chromium",None),"firefox-desktop":("firefox",None),
+                          "webkit-desktop":("webkit",None),"android-emulated":("chromium","Pixel 7"),
+                          "iphone-emulated":("webkit","iPhone 13"),"ipad-emulated":("webkit","iPad Mini")}
+                engine,device=profiles[profile]
+                browser=getattr(p,engine).launch()
+                options=dict(p.devices[device]) if device else {"viewport":{"width":1440,"height":1100}}
+                context=browser.new_context(accept_downloads=True,**options)
                 page=context.new_page()
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.goto(f"http://127.0.0.1:{control.server_port}/")
                 expect(page.get_by_role("heading",name="RRCA Enterprise Control Center")).to_be_visible()
                 expect(page.locator("#key")).to_contain_text(pub)
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),"horizontal viewport overflow"
                 expect(page.locator("#wlog")).to_contain_text("MATCHED")
                 for case in ("baseline","unsuitable","missing","retirement","authority-denied","safety-block","replay","direct"):
                     page.locator("#scenario").select_option(case)
@@ -89,7 +97,7 @@ def main():
                 assert not errors,errors
                 output=Path("browser-evidence");output.mkdir(exist_ok=True)
                 page.screenshot(path=str(output/"control-center.png"),full_page=True)
-                (output/"result.json").write_text(json.dumps({"status":"PASS","browser":"Chromium","scenarios":results,
+                (output/"result.json").write_text(json.dumps({"status":"PASS","browser":engine,"profile":profile,"physical_device":False,"native_safari":False,"scenarios":results,
                     "download_verified":True,"provisional_log_observed":True,"witness_count":9,
                     "browser_errors":errors,"production_approved":False},indent=2))
                 (output/"signed-report.json").write_text(json.dumps(signed,indent=2))
