@@ -16,6 +16,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from .ir import sha256
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from .control_evidence import sign_report,public_hex
+from .control_vault import EvidenceVault
 
 ROOT=Path(__file__).resolve().parent.parent
 SUITES={
@@ -87,7 +88,7 @@ def run_suite(suite):
     report["elapsed_ms"]=round((time.monotonic()-start)*1000)
     return {"report":report,"sha256":sha256(report)}
 
-def create_server(port=0):
+def create_server(port=0,*,vault=None):
     token=secrets.token_hex(32)
     signing_key=Ed25519PrivateKey.generate()
     signing_public=public_hex(signing_key.public_key())
@@ -115,6 +116,15 @@ def create_server(port=0):
             if not self.host_ok():return self.reply(403,{"error":"HOST_DENIED"})
             if self.path=="/":return self.reply(200,page,"text/html; charset=utf-8")
             if self.path=="/api/public-key":return self.reply(200,{"public_key":signing_public,"scope":"EPHEMERAL_LOCAL_LAB"})
+            if self.path=="/api/history" or self.path.startswith("/api/report/"):
+                if not secrets.compare_digest(self.headers.get("X-RRCA-Token",""),token):
+                    return self.reply(403,{"error":"TOKEN_DENIED"})
+                if vault is None:return self.reply(503,{"error":"VAULT_DISABLED"})
+                try:
+                    if self.path=="/api/history":return self.reply(200,vault.history())
+                    return self.reply(200,vault.read(self.path.removeprefix("/api/report/")))
+                except KeyError:return self.reply(404,{"error":"REPORT_NOT_FOUND"})
+                except Exception:return self.reply(409,{"error":"VAULT_INTEGRITY_OR_READ_FAILURE"})
             return self.reply(404,{"error":"NO_ROUTE"})
         def do_POST(self):
             if not self.host_ok() or self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}" or not secrets.compare_digest(self.headers.get("X-RRCA-Token",""),token):
@@ -128,12 +138,20 @@ def create_server(port=0):
                 data=json.loads(self.rfile.read(n))
                 if type(data) is not dict or set(data)!={"suite"} or type(data["suite"]) is not str or data["suite"] not in SUITES:raise ValueError()
             except (ValueError,TypeError,OSError):return self.reply(400,{"error":"INVALID_REQUEST"})
-            try:return self.reply(200,sign_report(run_suite(data["suite"]),signing_key))
+            try:
+                result=sign_report(run_suite(data["suite"]),signing_key)
+                if vault is not None:vault.append(result,trusted_key=signing_public)
+                return self.reply(200,result)
             except Exception:return self.reply(500,{"error":"RUNNER_ERROR"})
     return HTTPServer(("127.0.0.1",port),Handler)
 
 def main():
-    with create_server(8765) as server:
+    import argparse
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--vault",type=Path,help="Trusted local archive path; explicitly opt in")
+    args=p.parse_args()
+    vault=EvidenceVault(args.vault,create=True) if args.vault else None
+    with create_server(8765,vault=vault) as server:
         print("Open http://127.0.0.1:8765 — local synthetic lab only",flush=True)
         server.serve_forever()
 
