@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 import concurrent.futures
 import sqlite3
 import tempfile
@@ -49,24 +50,24 @@ class SQLiteGateTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             SQLiteDemoGate(self.path,create=True)
     def test_rollback_entry_failure(self):
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             db.execute("CREATE TRIGGER fail_entry BEFORE INSERT ON entries BEGIN SELECT RAISE(ABORT,'injected'); END")
         r=self.submit()
         self.assertFalse(r["state_verified"])
         self.assertEqual(self.gate.snapshot()["count"],0)
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM requests").fetchone()[0],0)
             db.execute("DROP TRIGGER fail_entry")
         self.assertTrue(self.submit()["resource_mutated"])
     def test_policy_mismatch(self):
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             db.execute("UPDATE meta SET policy_digest='wrong'")
         self.assertFalse(self.submit()["state_verified"])
         with self.assertRaises(RuntimeError):
             SQLiteDemoGate(self.path)
     def test_journal_and_queue_atomic(self):
         r=self.submit()
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM requests").fetchone()[0],1)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM entries").fetchone()[0],1)
             import json

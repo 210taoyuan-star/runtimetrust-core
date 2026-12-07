@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 import hashlib
 import json
 import os
@@ -63,7 +64,7 @@ class WitnessServiceTests(unittest.TestCase):
         v=EvidenceVault(self.root/"v.db",create=True);r=self.report();v.append(r,trusted_key=self.pub)
         self.client.append(r,None);self.assertTrue(self.client.status(v)["matches"])
         import sqlite3
-        with sqlite3.connect(v.path) as db:db.execute("DELETE FROM reports")
+        with managed_db(v.path) as db:db.execute("DELETE FROM reports")
         self.assertFalse(self.client.status(v)["matches"])
     def test_outage(self):
         self.stop()

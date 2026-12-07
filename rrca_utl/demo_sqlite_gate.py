@@ -3,6 +3,7 @@ Trusted host owns the database path and lifecycle. No real financial execution.
 """
 import json
 import sqlite3
+from .sqlite_lifecycle import configured_db
 from contextlib import closing
 from pathlib import Path
 from .demo_resource_gate import DemoResourceGate, DESTINATION, MAX_ENTRIES, REQUEST_ID
@@ -33,11 +34,8 @@ class SQLiteDemoGate:
             self._meta(db)
 
     def _connect(self):
-        db=sqlite3.connect(self.path.as_uri()+"?mode=rw",uri=True,timeout=5,
-                           isolation_level=None)
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("PRAGMA synchronous=FULL")
-        return db
+        return configured_db(self.path.as_uri()+"?mode=rw",uri=True,timeout=5,
+                             isolation_level=None,pragmas=("PRAGMA foreign_keys=ON","PRAGMA synchronous=FULL"))
 
     def _meta(self,db):
         row=db.execute("SELECT schema_version,policy_digest,stopped FROM meta WHERE id=1").fetchone()

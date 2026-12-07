@@ -1,0 +1,2 @@
+# SQLITE-01
+Python sqlite3 connection context managers commit or roll back but do not close. Replace affected test fixtures with managed_db, preserving transactions and ensuring explicit close. Harden configuration failure cleanup in vault, witness and demo gate. Four tests exercise actual SQLite commit, rollback, configuration exception and 100 repeated operations per store. Full regression warning check pending; this does not establish zero leaks across all components or endurance acceptance.

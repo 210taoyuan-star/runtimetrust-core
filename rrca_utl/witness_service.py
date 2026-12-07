@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import sqlite3
+from .sqlite_lifecycle import configured_db
 import urllib.request
 from contextlib import closing
 from pathlib import Path
@@ -32,9 +33,7 @@ class WitnessStore:
                 db.commit()
         with closing(self.connect()) as db:self.head(db)
     def connect(self):
-        db=sqlite3.connect(self.path.as_uri()+"?mode=rw",uri=True,timeout=5)
-        db.execute("PRAGMA synchronous=FULL")
-        return db
+        return configured_db(self.path.as_uri()+"?mode=rw",uri=True,timeout=5,pragmas=("PRAGMA synchronous=FULL",))
     def head(self,db):
         if db.execute("SELECT * FROM config").fetchall()!=[(self.archive_id,self.writer_key,self.pub)]:
             raise ValueError("CONFIG_MISMATCH")

@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 """Actual OpenSSL DER tokens generated with disposable local CA, never external TSA."""
 import hashlib
 import sqlite3
@@ -111,7 +112,7 @@ ess_cert_id_alg=sha256
         r=self.check(expected_checkpoint_digest="0"*64)
         self.assertTrue(r["rfc3161_crypto_verified"]);self.assertFalse(r["combined_verified"])
     def test_deleted_archive(self):
-        with sqlite3.connect(self.v.path) as db:db.execute("DELETE FROM reports")
+        with managed_db(self.v.path) as db:db.execute("DELETE FROM reports")
         r=self.check();self.assertTrue(r["rfc3161_crypto_verified"]);self.assertFalse(r["combined_verified"])
     def test_reference_required(self):
         self.assertFalse(self.check(verification_time=None)["combined_verified"])

@@ -2,6 +2,7 @@
 import json
 import re
 import sqlite3
+from .sqlite_lifecycle import configured_db
 from contextlib import closing
 from pathlib import Path
 from .control_evidence import verify_report, unique_pairs
@@ -22,9 +23,7 @@ class EvidenceVault:
         with closing(self.connect()) as db:
             db.execute("SELECT seq,run_id,pinned_key,digest,payload FROM reports LIMIT 0")
     def connect(self):
-        db=sqlite3.connect(self.path.as_uri()+"?mode=rw",uri=True,timeout=5)
-        db.execute("PRAGMA synchronous=FULL")
-        return db
+        return configured_db(self.path.as_uri()+"?mode=rw",uri=True,timeout=5,pragmas=("PRAGMA synchronous=FULL",))
     def append(self,envelope,*,trusted_key):
         if not verify_report(envelope,expected_public_key=trusted_key):
             raise ValueError("SIGNATURE_INVALID")

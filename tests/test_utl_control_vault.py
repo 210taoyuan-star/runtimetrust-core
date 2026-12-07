@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 import hashlib
 import json
 import re
@@ -37,7 +38,7 @@ class VaultTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.v.append(self.report(),trusted_key="0"*64)
     def test_changed_payload(self):
         self.v.append(self.report(),trusted_key=self.pub)
-        with sqlite3.connect(self.path) as db:db.execute("UPDATE reports SET payload=?",(b"{}",))
+        with managed_db(self.path) as db:db.execute("UPDATE reports SET payload=?",(b"{}",))
         with self.assertRaises(ValueError):self.v.history()
     def test_multiple_signers(self):
         self.v.append(self.report(),trusted_key=self.pub)

@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 import hashlib
 import json
 import re
@@ -63,7 +64,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.b.reconcile(advance=True)["status"],"MATCHED")
     def test_deleted_archive(self):
         self.add();self.b.reconcile(advance=True)
-        with sqlite3.connect(self.v.path) as db:db.execute("DELETE FROM reports")
+        with managed_db(self.v.path) as db:db.execute("DELETE FROM reports")
         self.assertEqual(self.b.reconcile(advance=True)["status"],"HISTORY_MISMATCH")
     def test_wrong_local_writer(self):
         self.add(key=Ed25519PrivateKey.generate())

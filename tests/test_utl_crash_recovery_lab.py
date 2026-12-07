@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 """Real abrupt child-process termination, NOT physical power loss."""
 import os
 import signal
@@ -47,12 +48,12 @@ class CrashRecoveryTests(unittest.TestCase):
             path=Path(tmp)/"demo.db"
             gate=SQLiteDemoGate(path,create=True)
             self.assertTrue(gate.submit("anchor","baseline",DESTINATION)["resource_mutated"])
-            with sqlite3.connect(path) as db:
+            with managed_db(path) as db:
                 self.assertEqual(db.execute("PRAGMA journal_mode="+journal_mode).fetchone()[0],journal_mode.lower())
             p=subprocess.run([sys.executable,"-c",CHILD,str(path),phase],capture_output=True,timeout=20)
             self.assertEqual(p.returncode,-signal.SIGKILL,p.stderr.decode(errors="replace"))
             recovered=SQLiteDemoGate(path)
-            with sqlite3.connect(path) as db:
+            with managed_db(path) as db:
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0],"ok")
                 self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(),[])
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM requests").fetchone()[0],1+committed)

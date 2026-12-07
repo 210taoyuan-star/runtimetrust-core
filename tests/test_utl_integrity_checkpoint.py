@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 import sqlite3
 import tempfile
 import unittest
@@ -26,11 +27,11 @@ class IntegrityCheckpointTests(unittest.TestCase):
     def test_valid(self):
         self.assertTrue(self.check()["verified"])
     def test_payload_tamper(self):
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             db.execute("UPDATE entries SET payload='{}'")
         self.assertFalse(self.check()["verified"])
     def test_delete(self):
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             db.execute("DELETE FROM entries")
             db.execute("DELETE FROM requests")
         self.assertFalse(self.check()["verified"])
@@ -38,11 +39,11 @@ class IntegrityCheckpointTests(unittest.TestCase):
         self.g.stop()
         self.assertFalse(self.check()["verified"])
     def test_journal_tamper(self):
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             db.execute("UPDATE requests SET result='{}'")
         self.assertFalse(self.check()["verified"])
     def test_schema_tamper(self):
-        with sqlite3.connect(self.path) as db:
+        with managed_db(self.path) as db:
             db.execute("CREATE TABLE extra(x)")
         self.assertFalse(self.check()["verified"])
     def test_checkpoint_tamper(self):

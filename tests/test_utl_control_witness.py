@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 import hashlib
 import sqlite3
 import tempfile
@@ -33,10 +34,10 @@ class ControlWitnessTests(unittest.TestCase):
     def test_valid(self):
         self.assertTrue(self.check()["verified"])
     def test_delete(self):
-        with sqlite3.connect(self.path) as db:db.execute("DELETE FROM reports")
+        with managed_db(self.path) as db:db.execute("DELETE FROM reports")
         self.assertFalse(self.check()["verified"])
     def test_replace_key_and_payload(self):
-        with sqlite3.connect(self.path) as db:db.execute("DELETE FROM reports")
+        with managed_db(self.path) as db:db.execute("DELETE FROM reports")
         self.add("a"*32,Ed25519PrivateKey.generate(),"FAIL")
         self.assertFalse(self.check()["verified"])
     def test_append_and_latest(self):
@@ -46,19 +47,19 @@ class ControlWitnessTests(unittest.TestCase):
         self.assertEqual(new["body"]["parent_checkpoint"],sha256(self.c))
     def test_rollback_both_store_and_checkpoint(self):
         backup=self.path.with_name("backup.db")
-        with sqlite3.connect(self.path) as src,sqlite3.connect(backup) as dst:src.backup(dst)
+        with managed_db(self.path) as src,managed_db(backup) as dst:src.backup(dst)
         self.add("b"*32);new=self.seal(self.c)
-        with sqlite3.connect(backup) as src,sqlite3.connect(self.path) as dst:src.backup(dst)
+        with managed_db(backup) as src,managed_db(self.path) as dst:src.backup(dst)
         r=self.check(expected=sha256(new))
         self.assertTrue(r["signature_valid"]);self.assertTrue(r["archive_matches"])
         self.assertFalse(r["verified"])
     def test_nonappend_reseal(self):
-        with sqlite3.connect(self.path) as db:db.execute("DELETE FROM reports")
+        with managed_db(self.path) as db:db.execute("DELETE FROM reports")
         self.add("b"*32);self.add("c"*32)
         with self.assertRaises(ValueError):self.seal(self.c)
     def test_sequence_gap(self):
         self.add("b"*32)
-        with sqlite3.connect(self.path) as db:db.execute("DELETE FROM reports WHERE seq=1")
+        with managed_db(self.path) as db:db.execute("DELETE FROM reports WHERE seq=1")
         with self.assertRaises(ValueError):inventory(self.v)
         self.assertFalse(self.check()["verified"])
     def test_checkpoint_tamper(self):

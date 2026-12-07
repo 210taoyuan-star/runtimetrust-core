@@ -1,3 +1,4 @@
+from rrca_utl.sqlite_lifecycle import managed_db
 import hashlib
 import sqlite3
 import tempfile
@@ -28,7 +29,7 @@ class LatestAnchorTests(unittest.TestCase):
         self.backup(self.v.path,self.p/"v-old.db");self.backup(self.w.path,self.p/"w-old.db")
         self.add("b"*32);self.anchor=self.w.latest();self.pin=sha256(self.anchor)
     def backup(self,a,b):
-        with sqlite3.connect(a) as x,sqlite3.connect(b) as y:x.backup(y)
+        with managed_db(a) as x,managed_db(b) as y:x.backup(y)
     def add(self,rid):
         r={"run_id":rid,"raw_log":"lab","log_sha256":hashlib.sha256(b"lab").hexdigest()}
         e=sign_report({"report":r,"sha256":sha256(r)},self.key)
