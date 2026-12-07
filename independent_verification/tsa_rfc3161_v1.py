@@ -39,7 +39,7 @@ def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
                     "-CAfile","trust.pem","-no-CApath","-no-CAstore",
                     "-crl_check_all","-attime",str(int(latest.timestamp())))
             if r.returncode != 0:
-                return out("FAIL","TSA_CRYPTO_OR_TRUST_INVALID")
+                return {**out("FAIL","TSA_CRYPTO_OR_TRUST_INVALID"), "diagnostic": r.stderr.decode("utf-8", errors="replace")[-2000:]}
             r = run("ts","-reply","-in","reply.der","-text")
             if r.returncode != 0:
                 return out("FAIL","TSA_PARSE_INVALID")
