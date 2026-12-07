@@ -98,7 +98,7 @@ class CausalResource(VersionedResource):
 
 class CausalRuntime:
     def __init__(self,*,adapter,policy,resource,issuer):
-        if type(adapter) is not PinnedAccessTokenAdapter or type(policy) is not LabPolicy or type(resource) is not CausalResource or not isinstance(issuer,Ed25519PrivateKey):raise ValueError("CONFIG")
+        if type(adapter) is not PinnedAccessTokenAdapter or type(policy) is not LabPolicy or not isinstance(resource,CausalResource) or not isinstance(issuer,Ed25519PrivateKey):raise ValueError("CONFIG")
         if resource.pub!=public_hex(issuer.public_key()) or resource.policy!=sha256(policy.record()):raise ValueError("CONFIG_PIN")
         self.adapter=adapter;self.policy=policy;self.resource=resource;self.issuer=issuer
     def execute(self,credential,*,units):

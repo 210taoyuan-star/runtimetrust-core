@@ -14,12 +14,41 @@ CHARGE="""CREATE TRIGGER risk_charge AFTER INSERT ON journal BEGIN
  UPDATE risk_budget SET spent=spent+NEW.units*unit_cost WHERE id=1;
  END"""
 
+class _GuardedCausalResource(CausalResource):
+    """Validate budget configuration and invariants inside every state read.
+    Inherited apply calls _state under BEGIN IMMEDIATE before and after writes.
+    Trusted host only; SQL administrators remain outside the threat model.
+    """
+    def __init__(self,path,*,ceiling,unit_cost,initial=None,**config):
+        self._ceiling=ceiling
+        self._unit_cost=unit_cost
+        self._budget_ready=False
+        super().__init__(path,initial=initial,**config)
+
+    def _state(self,db):
+        state=super()._state(db)
+        if self._budget_ready:
+            _audit_budget(db,state,self._ceiling,self._unit_cost)
+        return state
+
+def _audit_budget(db,state,ceiling,unit_cost):
+    rows=db.execute("SELECT id,ceiling,unit_cost,spent FROM risk_budget").fetchall()
+    if len(rows)!=1 or rows[0][:3]!=(1,ceiling,unit_cost):
+        raise ValueError("RISK_CONFIG_MISMATCH")
+    spent=integer(rows[0][3],0,ceiling)
+    if spent!=state["consumed"]*unit_cost:
+        raise ValueError("RISK_CONSERVATION_FAILURE")
+    actual=dict(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('risk_guard','risk_charge')"))
+    if actual!={"risk_guard":GUARD,"risk_charge":CHARGE}:
+        raise ValueError("RISK_TRIGGER_MISMATCH")
+    return {"ceiling":ceiling,"unit_cost":unit_cost,"spent":spent,"remaining":ceiling-spent,"resource":state}
+
 class BudgetedResource:
     """Host-only wrapper. Never expose raw connection or signing keys to agent."""
     def __init__(self,path,*,ceiling,unit_cost,receipt_key,initial=None,**config):
         self.ceiling=integer(ceiling,1)
         self.unit_cost=integer(unit_cost,1)
-        self.resource=CausalResource(path,receipt_key=receipt_key,initial=initial,**config)
+        self.resource=_GuardedCausalResource(path,ceiling=self.ceiling,unit_cost=self.unit_cost,receipt_key=receipt_key,initial=initial,**config)
         with closing(self.resource.connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             if initial is not None:
@@ -31,16 +60,10 @@ class BudgetedResource:
                 db.execute(CHARGE)
             self._audit(db)
             db.commit()
+        self.resource._budget_ready=True
     def _audit(self,db):
         state=self.resource._state(db)
-        rows=db.execute("SELECT id,ceiling,unit_cost,spent FROM risk_budget").fetchall()
-        if len(rows)!=1 or rows[0][:3]!=(1,self.ceiling,self.unit_cost):
-            raise ValueError("RISK_CONFIG_MISMATCH")
-        spent=integer(rows[0][3],0,self.ceiling)
-        if spent!=state["consumed"]*self.unit_cost:raise ValueError("RISK_CONSERVATION_FAILURE")
-        actual=dict(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('risk_guard','risk_charge')"))
-        if actual!={"risk_guard":GUARD,"risk_charge":CHARGE}:raise ValueError("RISK_TRIGGER_MISMATCH")
-        return {"ceiling":self.ceiling,"unit_cost":self.unit_cost,"spent":spent,"remaining":self.ceiling-spent,"resource":state}
+        return _audit_budget(db,state,self.ceiling,self.unit_cost)
     def snapshot(self):
         with closing(self.resource.connect()) as db:
             db.execute("BEGIN")
