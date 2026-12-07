@@ -25,3 +25,5 @@ jobs:
         run: python -m unittest discover -s tests -p test_utl_foundation.py -v
       - name: Full regression
         run: python -m unittest discover -s tests -v
+      - name: Required Linux UID boundary acceptance
+        run: sudo "$(command -v python)" tests/linux_uid_boundary_acceptance.py
