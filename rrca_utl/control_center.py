@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from .ir import sha256
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from .control_evidence import sign_report,public_hex
 
 ROOT=Path(__file__).resolve().parent.parent
 SUITES={
@@ -87,6 +89,8 @@ def run_suite(suite):
 
 def create_server(port=0):
     token=secrets.token_hex(32)
+    signing_key=Ed25519PrivateKey.generate()
+    signing_public=public_hex(signing_key.public_key())
     page=Path(__file__).with_name("control_center.html").read_text(encoding="utf-8").replace("__SESSION_TOKEN__",token)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -110,6 +114,7 @@ def create_server(port=0):
         def do_GET(self):
             if not self.host_ok():return self.reply(403,{"error":"HOST_DENIED"})
             if self.path=="/":return self.reply(200,page,"text/html; charset=utf-8")
+            if self.path=="/api/public-key":return self.reply(200,{"public_key":signing_public,"scope":"EPHEMERAL_LOCAL_LAB"})
             return self.reply(404,{"error":"NO_ROUTE"})
         def do_POST(self):
             if not self.host_ok() or self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}" or not secrets.compare_digest(self.headers.get("X-RRCA-Token",""),token):
@@ -123,7 +128,7 @@ def create_server(port=0):
                 data=json.loads(self.rfile.read(n))
                 if type(data) is not dict or set(data)!={"suite"} or type(data["suite"]) is not str or data["suite"] not in SUITES:raise ValueError()
             except (ValueError,TypeError,OSError):return self.reply(400,{"error":"INVALID_REQUEST"})
-            try:return self.reply(200,run_suite(data["suite"]))
+            try:return self.reply(200,sign_report(run_suite(data["suite"]),signing_key))
             except Exception:return self.reply(500,{"error":"RUNNER_ERROR"})
     return HTTPServer(("127.0.0.1",port),Handler)
 
