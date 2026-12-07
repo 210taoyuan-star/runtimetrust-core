@@ -8,6 +8,7 @@ class AutoDevGateTests(unittest.TestCase):
     def run_gate(self,**kw):
         return next_task(self.q,**({"branch":BRANCH,"sec_commit":SEC,"regression":"success","browser":"success"}|kw))
     def test_next(self):
+        self.q["tasks"][0]["state"]="OPEN"
         self.assertEqual(self.run_gate()["next_task"],"SQLITE-01")
     def test_fail_closed(self):
         for k,v in [("branch","main"),("sec_commit","wrong"),("regression","failure"),("browser","in_progress")]:
