@@ -1,0 +1,1 @@
+Unmodified public test vectors from https://github.com/Intelliger-ai/oati/tree/d8499baba24cd5aaa05aa07dc0113a7023e85972/conformance/crypto. Apache-2.0; see LICENSE. Not production credentials. No upstream implementation imported.
