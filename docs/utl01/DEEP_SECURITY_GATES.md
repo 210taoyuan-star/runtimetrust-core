@@ -1,0 +1,6 @@
+# Deep security gates: candidate only
+SEC-DB-01A verifies every signed causal journal record, metadata, continuity from pinned genesis, current state and risk arithmetic, and computes a deterministic history head. An independently retained latest head detects a consistent suffix rollback. No automatic external anchoring, no write prevention or online enforcement; DBA can cause denial of service, and host/key compromise is excluded. Six real SQLite tests. Existing protocol unchanged.
+SEC-BYPASS-01B same UID: require OS mandatory security domains or dedicated sandbox, deny protected files, ptrace, inherited descriptors, and self-removal of restrictions; test legitimate mediation. UID alone is insufficient.
+SEC-NET-01: require default deny egress, no inherited network descriptors, actual IPv4/IPv6/direct API negatives and permitted broker path. Resource independently validates authorization.
+SEC-ROOT-01 and ROOT-TRUST-01: require separately administered trust domain and physical or independently attested TPM/TEE/HSM, fresh challenge and pinned attestation policy. Root can deny service; no claim that software-only CI defeats root. External key and witness custody required.
+All gates remain candidate; no main merge or public deployment.
