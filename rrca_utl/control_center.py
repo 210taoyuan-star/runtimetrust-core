@@ -20,6 +20,8 @@ from .control_evidence import sign_report,public_hex
 from .control_vault import EvidenceVault
 from .witness_bridge import WitnessBridge,load_writer_key,create_writer_key
 from .witness_service import WitnessClient
+from .resource_observation import observe,SCENARIOS
+from .control_evidence import unique_pairs
 
 ROOT=Path(__file__).resolve().parent.parent
 SUITES={
@@ -169,7 +171,7 @@ def create_server(port=0,*,vault=None,bridge=None):
             if self.path=="/api/witness/reconcile":
                 if bridge is None:return self.reply(503,{"error":"WITNESS_DISABLED"})
                 return self.reply(200,bridge.reconcile(advance=True))
-            if self.path not in ("/api/run","/api/run-stream"):return self.reply(404,{"error":"NO_ROUTE"})
+            if self.path not in ("/api/run","/api/run-stream","/api/resource-observation"):return self.reply(404,{"error":"NO_ROUTE"})
             try:
                 if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length",[]))!=1 or self.headers.get("Content-Type")!="application/json":
                     raise ValueError()
@@ -177,19 +179,34 @@ def create_server(port=0,*,vault=None,bridge=None):
                 if not 0<n<=256:raise ValueError()
                 raw=self.rfile.read(n)
                 if len(raw)!=n:raise ValueError()
-                data=json.loads(raw)
-                if type(data) is not dict or set(data)!={"suite"} or type(data["suite"]) is not str or data["suite"] not in SUITES:raise ValueError()
+                data=json.loads(raw,object_pairs_hook=unique_pairs)
+                field="scenario" if self.path=="/api/resource-observation" else "suite"
+                allowed=SCENARIOS if field=="scenario" else SUITES
+                if type(data) is not dict or set(data)!={field} or type(data[field]) is not str or data[field] not in allowed:raise ValueError()
             except (ValueError,TypeError,OSError):return self.reply(400,{"error":"INVALID_REQUEST"})
             try:
                 if bridge is not None:
                     before=bridge.reconcile(advance=True)
                     if before["status"]!="MATCHED":return self.reply(503,{"error":"WITNESS_NOT_READY","witness":before})
+                if self.path=="/api/resource-observation":
+                    started=datetime.now(timezone.utc).isoformat();start=time.monotonic()
+                    observation=observe(data["scenario"])
+                    log=json.dumps(observation,sort_keys=True,ensure_ascii=True)
+                    report={"schema":"rrca.control-center-report.v0.1","run_id":uuid.uuid4().hex,
+                            "suite":"resource:"+data["scenario"],"level":"LOOPBACK_RESOURCE_OBSERVATION",
+                            "started_at":started,"source":source_identity(),
+                            "status":"PASS" if observation["acceptance_pass"] else "FAIL",
+                            "raw_log":log,"log_sha256":hashlib.sha256(log.encode()).hexdigest(),
+                            "claims":dict(CLAIMS),"elapsed_ms":round((time.monotonic()-start)*1000),
+                            "resource_observation":observation}
+                    status,result=self.finalize_report({"report":report,"sha256":sha256(report)})
+                    return self.reply(status,result)
                 if self.path=="/api/run-stream":
                     return self.stream(data["suite"])
-                status,result=self.finish(run_suite(data["suite"]))
+                status,result=self.finalize_report(run_suite(data["suite"]))
                 return self.reply(status,result)
             except Exception:return self.reply(500,{"error":"RUNNER_ERROR"})
-        def finish(self,raw):
+        def finalize_report(self,raw):
             result=sign_report(raw,signing_key)
             if vault is not None:vault.append(result,trusted_key=signing_public)
             if bridge is not None:
@@ -221,7 +238,7 @@ def create_server(port=0,*,vault=None,bridge=None):
                 send({"type":"start","suite":suite,"provisional":True})
                 raw=run_suite(suite,on_log=lambda text:send({"type":"log","text":text,"provisional":True}))
                 send({"type":"phase","phase":"SIGN_ARCHIVE_WITNESS","provisional":True})
-                status,result=self.finish(raw)
+                status,result=self.finalize_report(raw)
                 send({"type":"final","http_equivalent":status,"result":result})
             except Exception:
                 send({"type":"final","http_equivalent":500,"result":{"error":"RUNNER_ERROR"}})
