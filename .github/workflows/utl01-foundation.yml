@@ -31,3 +31,5 @@ jobs:
         run: python tests/linux_same_uid_acceptance.py
       - name: Required secure agent launcher acceptance
         run: python tests/linux_launcher_acceptance.py
+      - name: Required trusted process memory acceptance
+        run: python tests/linux_memory_acceptance.py

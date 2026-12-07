@@ -29,6 +29,10 @@ def _check(result):
 def protect_process():
     """Trusted process calls after final UID changes. Not root protection."""
     _check(LIB.prctl(PR_SET_DUMPABLE,0,0,0,0))
+    if not process_protected():raise RuntimeError("NON_DUMPABLE_REQUIRED")
+
+def process_protected():
+    return _check(LIB.prctl(3,0,0,0,0))==0
 
 def restrict_files(*,read_roots=(),write_roots=()):
     """Irreversibly restrict handled filesystem operations for calling thread
