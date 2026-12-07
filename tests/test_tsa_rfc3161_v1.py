@@ -109,6 +109,48 @@ ess_cert_id_alg = sha256
     def test_T10_replay(self): self.check("FAIL", imprint=hashlib.sha256(b"other witness").digest())
     def test_T11_sha384(self): self.check("FAIL", response=(self.p/"sha384-response.der").read_bytes())
     def test_T12_window(self): self.check("FAIL", earliest=self.latest-timedelta(seconds=1))
+    def test_crl_not_yet_valid_at_trusted_reference(self):
+        from cryptography import x509
+        crl = x509.load_pem_x509_crl((self.p/"good.crl").read_bytes())
+        reference = crl.last_update_utc - timedelta(seconds=1)
+        r = verify_response(self.response, self.imprint, ca_file=self.p/"root.pem",
+                            crl_file=self.p/"good.crl", policy_oid=OID,
+                            earliest=self.earliest, latest=self.latest,
+                            verification_time=reference)
+        self.assertEqual((r["status"], r["code"]),
+                         ("FAIL", "TSA_CRYPTO_OR_TRUST_INVALID"), r)
+        self.assertFalse(r["production_approved"])
+
+    def test_crl_expired_at_trusted_reference(self):
+        from cryptography import x509
+        crl = x509.load_pem_x509_crl((self.p/"good.crl").read_bytes())
+        reference = crl.next_update_utc + timedelta(seconds=1)
+        r = verify_response(self.response, self.imprint, ca_file=self.p/"root.pem",
+                            crl_file=self.p/"good.crl", policy_oid=OID,
+                            earliest=self.earliest, latest=self.latest,
+                            verification_time=reference)
+        self.assertEqual((r["status"], r["code"]),
+                         ("FAIL", "TSA_CRYPTO_OR_TRUST_INVALID"), r)
+        self.assertFalse(r["production_approved"])
+
+    def test_policy_window_independent_of_trusted_reference(self):
+        r = verify_response(self.response, self.imprint, ca_file=self.p/"root.pem",
+                            crl_file=self.p/"good.crl", policy_oid=OID,
+                            earliest=self.latest-timedelta(seconds=1), latest=self.latest,
+                            verification_time=self.latest)
+        self.assertEqual((r["status"], r["code"]),
+                         ("FAIL", "TSA_TIME_OUTSIDE_WINDOW"), r)
+        self.assertFalse(r["production_approved"])
+
+    def test_naive_trusted_reference_rejected(self):
+        r = verify_response(self.response, self.imprint, ca_file=self.p/"root.pem",
+                            crl_file=self.p/"good.crl", policy_oid=OID,
+                            earliest=self.earliest, latest=self.latest,
+                            verification_time=self.latest.replace(tzinfo=None))
+        self.assertEqual((r["status"], r["code"]),
+                         ("FAIL", "TSA_INPUT_INVALID"), r)
+        self.assertFalse(r["production_approved"])
+
     def test_T14_policy(self): self.check("FAIL", policy_oid="1.3.6.1.4.1.55555.1.2")
     def test_T15_missing_crl(self): self.check("INCOMPLETE", crl_file=None)
 
