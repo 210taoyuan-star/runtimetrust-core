@@ -29,3 +29,5 @@ jobs:
         run: sudo "$(command -v python)" tests/linux_uid_boundary_acceptance.py
       - name: Required same UID Landlock acceptance
         run: python tests/linux_same_uid_acceptance.py
+      - name: Required secure agent launcher acceptance
+        run: python tests/linux_launcher_acceptance.py
