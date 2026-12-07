@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
-                    earliest, latest, openssl="/usr/bin/openssl"):
+                    earliest, latest, openssl="/usr/bin/openssl", verification_time=None):
     def out(status, code):
         return {"status": status, "code": code, "production_approved": False}
     if response is None:
@@ -20,11 +20,15 @@ def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
     if crl_file is None:
         return out("INCOMPLETE", "TSA_REVOCATION_EVIDENCE_MISSING")
     try:
+        # Legacy callers retain their explicit latest-based trust reference.
+        # Integrated callers supply an independent, operator-trusted time.
+        reference = latest if verification_time is None else verification_time
         if (not isinstance(response, bytes) or not 0 < len(response) <= 1048576
                 or not isinstance(imprint, bytes) or len(imprint) != 32
                 or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", policy_oid)
                 or earliest.utcoffset() is None or latest.utcoffset() is None
-                or earliest > latest):
+                or earliest > latest
+                or not isinstance(reference, datetime) or reference.utcoffset() is None):
             return out("FAIL", "TSA_INPUT_INVALID")
         with tempfile.TemporaryDirectory() as directory:
             p = Path(directory)
@@ -38,7 +42,7 @@ def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
                                       cwd=directory, check=False)
             r = run("ts","-verify","-in","reply.der","-digest",imprint.hex(),
                     "-CAfile","trust.pem","-CApath","empty-ca",
-                    "-crl_check_all","-attime",str(int(latest.timestamp())))
+                    "-crl_check_all","-attime",str(int(reference.timestamp())))
             if r.returncode != 0:
                 return {**out("FAIL","TSA_CRYPTO_OR_TRUST_INVALID"), "diagnostic": r.stderr.decode("utf-8", errors="replace")[-2000:]}
             r = run("ts","-reply","-in","reply.der","-text")
@@ -55,7 +59,7 @@ def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
             if field("Policy OID") != policy_oid:
                 return out("FAIL","TSA_POLICY_MISMATCH")
             t = datetime.strptime(field("Time stamp"), "%b %d %H:%M:%S %Y GMT").replace(tzinfo=timezone.utc)
-            if not earliest <= t <= latest:
+            if not earliest <= t <= min(latest, reference):
                 return out("FAIL","TSA_TIME_OUTSIDE_WINDOW")
             return out("VALID","TSA_RFC3161_VERIFIED")
     except Exception:
