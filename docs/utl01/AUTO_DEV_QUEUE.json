@@ -16,6 +16,46 @@
       ]
     },
     {
+      "id": "AXIOM-01",
+      "state": "OPEN",
+      "depends": []
+    },
+    {
+      "id": "MATH-01",
+      "state": "OPEN",
+      "depends": [
+        "AXIOM-01"
+      ]
+    },
+    {
+      "id": "FORMAL-01",
+      "state": "OPEN",
+      "depends": [
+        "MATH-01"
+      ]
+    },
+    {
+      "id": "PHYS-01",
+      "state": "OPEN",
+      "depends": [
+        "FORMAL-01"
+      ]
+    },
+    {
+      "id": "DYNAMIC-01",
+      "state": "OPEN",
+      "depends": [
+        "FORMAL-01"
+      ]
+    },
+    {
+      "id": "PROOF-01",
+      "state": "OPEN",
+      "depends": [
+        "FORMAL-01"
+      ]
+    },
+    {
       "id": "TSA-02",
       "state": "OPEN",
       "depends": []
@@ -60,7 +100,8 @@
         "PERF-02",
         "DR-01",
         "TSA-02",
-        "ANCHOR-02"
+        "ANCHOR-02",
+        "PROOF-01"
       ]
     },
     {
