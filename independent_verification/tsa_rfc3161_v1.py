@@ -1,0 +1,61 @@
+"""Offline RFC3161 response verification candidate using OpenSSL 3.
+Trust roots, CRLs, policy OID and time bounds must come from the operator,
+not the submitted evidence. No network fetching. Local test CA is not a
+production trust authority. Only SHA256 message imprints are supported.
+"""
+from __future__ import annotations
+import os
+import re
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
+                    earliest, latest, openssl="/usr/bin/openssl"):
+    def out(status, code):
+        return {"status": status, "code": code, "production_approved": False}
+    if response is None:
+        return out("INCOMPLETE", "TSA_PROOF_MISSING")
+    if crl_file is None:
+        return out("INCOMPLETE", "TSA_REVOCATION_EVIDENCE_MISSING")
+    try:
+        if (not isinstance(response, bytes) or not 0 < len(response) <= 1048576
+                or not isinstance(imprint, bytes) or len(imprint) != 32
+                or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", policy_oid)
+                or earliest.utcoffset() is None or latest.utcoffset() is None
+                or earliest > latest):
+            return out("FAIL", "TSA_INPUT_INVALID")
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory)
+            (p/"reply.der").write_bytes(response)
+            # Explicit operator trust store, no system trust paths or AIA retrieval.
+            (p/"trust.pem").write_bytes(Path(ca_file).read_bytes() + b"\n" + Path(crl_file).read_bytes())
+            def run(*args):
+                return subprocess.run([openssl, *args], capture_output=True, timeout=10,
+                                      env={"PATH":"/usr/bin:/bin","LC_ALL":"C","TZ":"UTC"},
+                                      cwd=directory, check=False)
+            r = run("ts","-verify","-in","reply.der","-digest",imprint.hex(),
+                    "-CAfile","trust.pem","-no-CApath","-no-CAstore",
+                    "-crl_check_all","-attime",str(int(latest.timestamp())))
+            if r.returncode != 0:
+                return out("FAIL","TSA_CRYPTO_OR_TRUST_INVALID")
+            r = run("ts","-reply","-in","reply.der","-text")
+            if r.returncode != 0:
+                return out("FAIL","TSA_PARSE_INVALID")
+            text = r.stdout.decode("ascii", errors="strict")
+            def field(name):
+                values = re.findall(r"^"+re.escape(name)+r":\s*(.*?)\s*$", text, re.M)
+                if len(values) != 1:
+                    raise ValueError("ambiguous field")
+                return values[0]
+            if field("Hash Algorithm") != "sha256":
+                return out("FAIL","TSA_HASH_ALGORITHM_UNSUPPORTED")
+            if field("Policy OID") != policy_oid:
+                return out("FAIL","TSA_POLICY_MISMATCH")
+            t = datetime.strptime(field("Time stamp"), "%b %d %H:%M:%S %Y GMT").replace(tzinfo=timezone.utc)
+            if not earliest <= t <= latest:
+                return out("FAIL","TSA_TIME_OUTSIDE_WINDOW")
+            return out("VALID","TSA_RFC3161_VERIFIED")
+    except Exception:
+        return out("FAIL","TSA_VERIFICATION_ERROR")
