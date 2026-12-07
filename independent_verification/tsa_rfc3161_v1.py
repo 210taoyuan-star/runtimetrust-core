@@ -29,14 +29,15 @@ def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
         with tempfile.TemporaryDirectory() as directory:
             p = Path(directory)
             (p/"reply.der").write_bytes(response)
+            (p/"empty-ca").mkdir()
             # Explicit operator trust store, no system trust paths or AIA retrieval.
             (p/"trust.pem").write_bytes(Path(ca_file).read_bytes() + b"\n" + Path(crl_file).read_bytes())
             def run(*args):
                 return subprocess.run([openssl, *args], capture_output=True, timeout=10,
-                                      env={"PATH":"/usr/bin:/bin","LC_ALL":"C","TZ":"UTC"},
+                                      env={"PATH":"/usr/bin:/bin","LC_ALL":"C","TZ":"UTC","SSL_CERT_DIR":str(p/"empty-ca"),"SSL_CERT_FILE":str(p/"trust.pem"),"OPENSSL_CONF":"/dev/null"},
                                       cwd=directory, check=False)
             r = run("ts","-verify","-in","reply.der","-digest",imprint.hex(),
-                    "-CAfile","trust.pem","-no-CApath","-no-CAstore",
+                    "-CAfile","trust.pem","-CApath","empty-ca",
                     "-crl_check_all","-attime",str(int(latest.timestamp())))
             if r.returncode != 0:
                 return {**out("FAIL","TSA_CRYPTO_OR_TRUST_INVALID"), "diagnostic": r.stderr.decode("utf-8", errors="replace")[-2000:]}
