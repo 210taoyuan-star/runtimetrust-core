@@ -27,3 +27,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Required Linux UID boundary acceptance
         run: sudo "$(command -v python)" tests/linux_uid_boundary_acceptance.py
+      - name: Required same UID Landlock acceptance
+        run: python tests/linux_same_uid_acceptance.py
