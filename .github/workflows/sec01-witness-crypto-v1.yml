@@ -1,0 +1,53 @@
+name: SEC-01 Witness Cryptographic Closure
+on:
+  push:
+    branches: ['audit/sec01-witness-closure-v01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11','3.13']
+        crypto: ['46.0.4','47.0.0']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install 'cryptography==${{ matrix.crypto }}'
+      - name: W01-W16 and full regression
+        shell: bash
+        run: |
+          mkdir -p sec01-evidence
+          git rev-parse HEAD > sec01-evidence/commit.txt
+          python -VV > sec01-evidence/python.txt
+          python -m pip freeze > sec01-evidence/dependencies.txt
+          git ls-files -z | xargs -0 sha256sum > sec01-evidence/source.sha256
+          set +e
+          python -m unittest discover -s tests -p test_witness_crypto_v1.py -v 2>&1 | tee sec01-evidence/witness.log
+          a=${PIPESTATUS[0]}
+          python -m unittest discover -s tests -v > sec01-evidence/regression.log 2>&1
+          b=$?
+          tail -n 6 sec01-evidence/regression.log
+          python demo_edition/test_demo.py > sec01-evidence/demo.log 2>&1
+          c=$?
+          python tests/kms_phase_a_acceptance.py > sec01-evidence/kms.log 2>&1
+          d=$?
+          python tests/witness_phase_a_acceptance.py > sec01-evidence/legacy-witness.log 2>&1
+          e=$?
+          printf 'sec01=%s\nregression=%s\ndemo=%s\nkms=%s\nlegacy_witness=%s\n' "$a" "$b" "$c" "$d" "$e" | tee sec01-evidence/exit.txt
+          printf '%s\n' '{"measurement_only":true,"production_approved":false,"formal_clean_room":false,"real_external_witness_exercised":false,"rfc3161_verified":false,"tsa_adapter_contract_only":true,"legacy_verifier_changed":false}' > sec01-evidence/claim-boundary.json
+          (cd sec01-evidence && find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 sha256sum > evidence.sha256)
+          test "$a$b$c$d$e" = 00000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sec01-py${{ matrix.python }}-crypto${{ matrix.crypto }}
+          path: sec01-evidence/
+          if-no-files-found: error
