@@ -1,0 +1,47 @@
+{
+  "schema": "rrca.rhcl.finance.v0.1",
+  "jurisdiction": "TW",
+  "profile": "SYNTHETIC_INVESTMENT_RECOMMENDATION",
+  "risk_gap_bands": [
+    [
+      3,
+      3
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "concentration_bands": [
+    [
+      10000,
+      3
+    ],
+    [
+      7000,
+      2
+    ],
+    [
+      5000,
+      1
+    ]
+  ],
+  "cost_bands": [
+    [
+      9000,
+      2
+    ],
+    [
+      7500,
+      1
+    ]
+  ],
+  "retirement_leverage": 3,
+  "switch_loss": 2,
+  "best_interest": 2,
+  "vulnerability_bump": 1
+}
