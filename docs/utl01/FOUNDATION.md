@@ -1,0 +1,6 @@
+# UTL-01 / INT-01 Foundation v0.1
+2026-12-07. Baseline c4a39b5d6dc8468ffae1d740660d8ffe9a98df10. CANDIDATE_NOT_RELEASED.
+Scope: typed action IR, deterministic composition of supplied S/F/A/model/uncertainty assessments, SDK, unsigned evidence digest. Reuses existing combine_with_uncertainty without changing legacy code. HOLD preserved. No execution API; ALLOW is advisory only. Caller-supplied assessments, policy and action digests are not authenticated; no real risk evaluator or jurisdiction resolver in v0.1. Locale independent of jurisdictions, which are syntactic two-letter labels only.
+INT-01: native unsigned envelope is NOT COSE, SCITT, signed receipt, TSA, or independent authenticity proof. Digest comparison requires externally trusted expected digest. Future adapter must bind exact native receipt bytes, issuer trust, registration proof and timestamp, with privacy review. RFC 9943/9942 conformance not implemented.
+Tests: 576 composition combinations, invalid assessment types, IR validation, language isolation, digest tamper, claim boundary, repeatability. CI also runs existing unittest discovery; no bank production approval.
+Next: trusted assessment adapters and provenance, strict schema/parser and test vectors, actual enforcement/replay protection, COSE/SCITT interoperability and independent verifier. No changes to SEC-01B or main.
