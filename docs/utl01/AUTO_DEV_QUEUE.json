@@ -1,0 +1,81 @@
+{
+  "schema": "rrca.auto-dev.queue.v1",
+  "candidate_branch": "audit/utl01-int01-foundation-v01",
+  "protected_sec_commit": "c4a39b5d6dc8468ffae1d740660d8ffe9a98df10",
+  "tasks": [
+    {
+      "id": "SQLITE-01",
+      "state": "OPEN",
+      "depends": []
+    },
+    {
+      "id": "MULTIUSER-01",
+      "state": "OPEN",
+      "depends": [
+        "SQLITE-01"
+      ]
+    },
+    {
+      "id": "TSA-02",
+      "state": "OPEN",
+      "depends": []
+    },
+    {
+      "id": "ANCHOR-02",
+      "state": "OPEN",
+      "depends": []
+    },
+    {
+      "id": "PERF-01",
+      "state": "OPEN",
+      "depends": [
+        "SQLITE-01"
+      ]
+    },
+    {
+      "id": "PERF-02",
+      "state": "OPEN",
+      "depends": [
+        "PERF-01"
+      ]
+    },
+    {
+      "id": "DR-01",
+      "state": "OPEN",
+      "depends": [
+        "SQLITE-01"
+      ]
+    },
+    {
+      "id": "NV-INT-01",
+      "state": "OPEN",
+      "depends": []
+    },
+    {
+      "id": "SEC-PUBLIC",
+      "state": "OPEN",
+      "depends": [
+        "MULTIUSER-01",
+        "NV-INT-01",
+        "PERF-02",
+        "DR-01",
+        "TSA-02",
+        "ANCHOR-02"
+      ]
+    },
+    {
+      "id": "DEMO-RELEASE",
+      "state": "MANUAL",
+      "depends": [
+        "SEC-PUBLIC"
+      ]
+    },
+    {
+      "id": "BANK-PROD-01",
+      "state": "MANUAL",
+      "depends": [
+        "DEMO-RELEASE"
+      ]
+    }
+  ]
+}

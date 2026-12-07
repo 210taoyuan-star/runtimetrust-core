@@ -1,0 +1,2 @@
+# AUTO-DEV-01
+Read-only task selection. Verified baseline: e5fb861c, regression run 47870870600 452 methods x4, browser run 47870870598 six profiles. SQLite warnings remain. Queue states are operator-managed, not evidence of completion. Gate accepts externally supplied CI conclusions; it does not fetch or authenticate them. No autonomous code writer, scheduler, deployment or release authority. Never modify main or SEC baseline. Manual gates require independent approval. Next: connect authenticated CI evidence and fix SQLite lifecycle.
