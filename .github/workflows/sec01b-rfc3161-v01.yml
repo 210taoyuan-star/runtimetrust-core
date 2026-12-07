@@ -42,11 +42,21 @@ jobs:
       - name: Verify network namespace isolation and run integrated suite
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           sudo unshare --net -- "$(command -v python)" -c 'import socket,errno; s=socket.socket(); s.settimeout(2); r=s.connect_ex(("192.0.2.1",443)); assert r in (errno.ENETUNREACH,errno.EHOSTUNREACH),r; print("NETWORK_NAMESPACE_NO_ROUTE_CONFIRMED")' | tee tsa-evidence/network.log
           sudo unshare --net -- "$(command -v python)" -m unittest discover -s tests -p 'test_witness_tsa_integrated_v1.py' -v 2>&1 | tee tsa-evidence/offline-integration.log
-          (cd tsa-evidence && find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 sha256sum > evidence.sha256)
-          (cd tsa-evidence && sha256sum -c evidence.sha256)
+          grep -Fxq 'NETWORK_NAMESPACE_NO_ROUTE_CONFIRMED' tsa-evidence/network.log
+          grep -Fxq 'OK' tsa-evidence/offline-integration.log
+          python -c 'import json,pathlib; p=pathlib.Path("tsa-evidence/claim-boundary.json"); d=json.loads(p.read_text()); assert d["network_isolation_tested"] is False; assert all(d[k] is False for k in ("external_tsa","formal_clean_room","production_approved")); d["network_isolation_tested"]=True; p.write_text(json.dumps(d,sort_keys=True)+"\n")'
+      - name: Seal evidence and verify claim consistency
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd tsa-evidence
+          find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 sha256sum > evidence.sha256
+          sha256sum -c evidence.sha256
+          python -c 'import json,pathlib; p=pathlib.Path("."); d=json.loads((p/"claim-boundary.json").read_text()); n=p/"network.log"; t=p/"offline-integration.log"; passed=n.is_file() and "NETWORK_NAMESPACE_NO_ROUTE_CONFIRMED" in n.read_text().splitlines() and t.is_file() and "OK" in t.read_text().splitlines(); assert d["network_isolation_tested"] is passed, "CLAIM_BOUNDARY_MISMATCH"; assert all(d[k] is False for k in ("external_tsa","formal_clean_room","production_approved")); print("CLAIM_BOUNDARY_CONSISTENT")'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
