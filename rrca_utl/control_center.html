@@ -3,8 +3,23 @@ const token="__SESSION_TOKEN__";
 const suites=[["crash","程序中斷復原","真正 SIGKILL / SQLite"],["tamper","SQLite 竄改偵測","實際修改測試資料庫"],["signature","Ed25519 簽章驗證","實際簽署與負面測試"],["http","獨立 HTTP 資源服務","真實本機 HTTP"],["replay","資源端重放拒絕","實際重送簽署請求"],["power","實體斷電情境","抽象模擬；硬體未驗證"],["bank","銀行發布條件","抽象模擬；正式核准未取得"]];
 const cards=document.getElementById("cards"),log=document.getElementById("log"),download=document.getElementById("download");let latest=null;
 fetch("/api/public-key").then(r=>{if(!r.ok)throw Error();return r.json()}).then(k=>{document.getElementById("key").textContent="本次服務公鑰（"+k.scope+"）："+k.public_key}).catch(()=>{document.getElementById("key").textContent="無法取得公鑰"});
-for(const [id,label,scope] of suites){const a=document.createElement("article"),h=document.createElement("h3"),p=document.createElement("small"),s=document.createElement("strong"),b=document.createElement("button");h.textContent=label;p.textContent=scope;s.textContent="NOT RUN";b.textContent="實際執行";a.append(h,p,s,b);cards.append(a);b.onclick=async()=>{document.querySelectorAll("article button").forEach(x=>x.disabled=true);s.textContent="RUNNING";s.className="";log.textContent="正在執行測試…";latest=null;download.disabled=true;try{const res=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json","X-RRCA-Token":token},body:JSON.stringify({suite:id})});if(!res.ok){const err=await res.json();throw Error("HTTP "+res.status+" "+JSON.stringify(err))}latest=await res.json();const r=latest.report;s.textContent=r.status+" · "+r.level;s.className=r.status==="PASS"?"pass":"fail";log.textContent=JSON.stringify(latest,null,2);download.disabled=false;refreshHistory();witness(false)}catch(e){s.textContent="ERROR";s.className="fail";log.textContent=String(e)}finally{document.querySelectorAll("article button").forEach(x=>x.disabled=false)}}}
+for(const [id,label,scope] of suites){const a=document.createElement("article"),h=document.createElement("h3"),p=document.createElement("small"),s=document.createElement("strong"),b=document.createElement("button");h.textContent=label;p.textContent=scope;s.textContent="NOT RUN";b.textContent="實際執行";a.append(h,p,s,b);cards.append(a);b.onclick=async()=>{document.querySelectorAll("article button").forEach(x=>x.disabled=true);s.textContent="RUNNING";s.className="";log.textContent="正在執行測試…";latest=null;download.disabled=true;try{latest=await runLive(id);const r=latest.report;s.textContent=r.status+" · "+r.level;s.className=r.status==="PASS"?"pass":"fail";log.textContent=JSON.stringify(latest,null,2);download.disabled=false;refreshHistory();witness(false)}catch(e){s.textContent="ERROR";s.className="fail";log.textContent=String(e)}finally{document.querySelectorAll("article button").forEach(x=>x.disabled=false)}}}
 download.onclick=()=>{if(!latest)return;const u=URL.createObjectURL(new Blob([JSON.stringify(latest,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="rrca-"+latest.report.run_id+".json";a.click();URL.revokeObjectURL(u)};
+async function runLive(id){
+const res=await fetch("/api/run-stream",{method:"POST",headers:{"Content-Type":"application/json","X-RRCA-Token":token},body:JSON.stringify({suite:id})});
+if(!res.ok)throw Error("HTTP "+res.status+" "+JSON.stringify(await res.json()));
+const reader=res.body.getReader(),decoder=new TextDecoder();let buffer="",final=null,shown="";
+function consume(line){if(!line)return;const e=JSON.parse(line);
+if(final!==null)throw Error("Unexpected event after final");
+if(e.type==="log"){shown=(shown+e.text).slice(-131072);log.textContent="執行中（暫時日誌，未簽署）\n"+shown}
+else if(e.type==="phase"){log.textContent=shown+"\n正在簽署、保存及核對見證…"}
+else if(e.type==="final"){final=e}
+}
+while(true){const {value,done}=await reader.read();buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});if(buffer.length>2097152)throw Error("Event too large");let n;while((n=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,n));buffer=buffer.slice(n+1)}if(done)break}
+if(buffer||!final)throw Error("串流中斷：最終證據未確認；請查詢歷史");
+if(final.http_equivalent!==200)throw Error(JSON.stringify(final.result));
+return final.result
+}
 async function refreshHistory(){
 const list=document.getElementById("history"),msg=document.getElementById("historymsg");list.replaceChildren();
 try{const r=await fetch("/api/history",{headers:{"X-RRCA-Token":token}});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();msg.textContent="本機歷史："+data.reports.length+" 筆；非獨立見證";

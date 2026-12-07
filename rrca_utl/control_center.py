@@ -1,5 +1,6 @@
 """Local executable acceptance dashboard. Not a public web service."""
 import hashlib
+import codecs
 import json
 import os
 import re
@@ -43,7 +44,7 @@ def source_identity():
     except (OSError,subprocess.SubprocessError,UnicodeError):
         return {"commit":None,"working_tree_clean":None}
 
-def run_suite(suite):
+def run_suite(suite,*,on_log=None):
     if type(suite) is not str or suite not in SUITES:
         raise ValueError("UNKNOWN_SUITE")
     target,expected,level=SUITES[suite]
@@ -61,8 +62,29 @@ def run_suite(suite):
             try:
                 proc=subprocess.Popen([sys.executable,"-m","unittest",target,"-v"],cwd=work,env=env,
                                       stdout=output,stderr=subprocess.STDOUT,start_new_session=(os.name=="posix"))
+                # Read by independent file descriptor: never move the child's write offset.
+                deadline=time.monotonic()+90
+                offset=0
+                decoder=codecs.getincrementaldecoder("utf-8")(errors="replace")
+                def emit_available(final=False):
+                    nonlocal offset
+                    if on_log is None:return
+                    size=min(os.fstat(output.fileno()).st_size,MAX_LOG)
+                    if size>offset:
+                        data=os.pread(output.fileno(),size-offset,offset)
+                        offset+=len(data)
+                        text=decoder.decode(data,final=False)
+                        if text:on_log(text)
+                    if final:
+                        tail=decoder.decode(b"",final=True)
+                        if tail:on_log(tail)
                 try:
-                    report["return_code"]=proc.wait(timeout=90)
+                    while proc.poll() is None:
+                        emit_available()
+                        if time.monotonic()>=deadline:raise subprocess.TimeoutExpired(proc.args,90)
+                        time.sleep(0.05)
+                    report["return_code"]=proc.returncode
+                    emit_available(final=True)
                 except subprocess.TimeoutExpired:
                     report["status"]="TIMEOUT"
                     if os.name=="posix":
@@ -70,6 +92,14 @@ def run_suite(suite):
                         except ProcessLookupError:pass
                     else:proc.kill()
                     proc.wait()
+                    emit_available(final=True)
+                finally:
+                    if proc.poll() is None:
+                        if os.name=="posix":
+                            try:os.killpg(proc.pid,signal.SIGKILL)
+                            except ProcessLookupError:pass
+                        else:proc.kill()
+                        proc.wait()
             except OSError:
                 pass
             output.seek(0)
@@ -139,27 +169,62 @@ def create_server(port=0,*,vault=None,bridge=None):
             if self.path=="/api/witness/reconcile":
                 if bridge is None:return self.reply(503,{"error":"WITNESS_DISABLED"})
                 return self.reply(200,bridge.reconcile(advance=True))
-            if self.path!="/api/run":return self.reply(404,{"error":"NO_ROUTE"})
+            if self.path not in ("/api/run","/api/run-stream"):return self.reply(404,{"error":"NO_ROUTE"})
             try:
                 if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length",[]))!=1 or self.headers.get("Content-Type")!="application/json":
                     raise ValueError()
                 n=int(self.headers["Content-Length"])
                 if not 0<n<=256:raise ValueError()
-                data=json.loads(self.rfile.read(n))
+                raw=self.rfile.read(n)
+                if len(raw)!=n:raise ValueError()
+                data=json.loads(raw)
                 if type(data) is not dict or set(data)!={"suite"} or type(data["suite"]) is not str or data["suite"] not in SUITES:raise ValueError()
             except (ValueError,TypeError,OSError):return self.reply(400,{"error":"INVALID_REQUEST"})
             try:
                 if bridge is not None:
                     before=bridge.reconcile(advance=True)
                     if before["status"]!="MATCHED":return self.reply(503,{"error":"WITNESS_NOT_READY","witness":before})
-                result=sign_report(run_suite(data["suite"]),signing_key)
-                if vault is not None:vault.append(result,trusted_key=signing_public)
-                if bridge is not None:
-                    status=bridge.reconcile(advance=True)
-                    if status["status"]!="MATCHED":
-                        return self.reply(503,{"error":"REPORT_SAVED_WITNESS_UNCONFIRMED","run_id":result["report"]["run_id"],"witness":status})
-                return self.reply(200,result)
+                if self.path=="/api/run-stream":
+                    return self.stream(data["suite"])
+                status,result=self.finish(run_suite(data["suite"]))
+                return self.reply(status,result)
             except Exception:return self.reply(500,{"error":"RUNNER_ERROR"})
+        def finish(self,raw):
+            result=sign_report(raw,signing_key)
+            if vault is not None:vault.append(result,trusted_key=signing_public)
+            if bridge is not None:
+                status=bridge.reconcile(advance=True)
+                if status["status"]!="MATCHED":
+                    return 503,{"error":"REPORT_SAVED_WITNESS_UNCONFIRMED","run_id":result["report"]["run_id"],"witness":status}
+            return 200,result
+        def stream(self,suite):
+            # Local POSIX lab. Stream is provisional, only final signed report is evidence.
+            if not hasattr(os,"pread"):return self.reply(503,{"error":"STREAM_PLATFORM_UNSUPPORTED"})
+            self.send_response(200)
+            self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Connection","close")
+            self.end_headers()
+            self.close_connection=True
+            disconnected=False
+            def send(event):
+                nonlocal disconnected
+                if disconnected:return
+                try:
+                    self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"))
+                    self.wfile.flush()
+                except OSError:
+                    # Complete the local run and archive even if browser disconnects.
+                    disconnected=True
+            try:
+                send({"type":"start","suite":suite,"provisional":True})
+                raw=run_suite(suite,on_log=lambda text:send({"type":"log","text":text,"provisional":True}))
+                send({"type":"phase","phase":"SIGN_ARCHIVE_WITNESS","provisional":True})
+                status,result=self.finish(raw)
+                send({"type":"final","http_equivalent":status,"result":result})
+            except Exception:
+                send({"type":"final","http_equivalent":500,"result":{"error":"RUNNER_ERROR"}})
     return HTTPServer(("127.0.0.1",port),Handler)
 
 def main():
