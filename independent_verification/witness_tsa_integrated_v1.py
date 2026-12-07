@@ -26,7 +26,8 @@ def verify_integrated(entries, runtime_public_key, anchor, *,
                      trusted_event_time + timedelta(seconds=max_delay_seconds))
         tsa_result = tsa.verify_response(proof, imprint, ca_file=ca_file,
                       crl_file=crl_file, policy_oid=policy_oid,
-                      earliest=earliest, latest=latest)
+                      earliest=earliest, latest=latest,
+                      verification_time=trusted_now)
         return tsa_result["status"] == "VALID"
     w = witness.verify_chain(entries, runtime_public_key, anchor,
           trusted_witnesses=trusted_witnesses, expected_chain_id=expected_chain_id,
