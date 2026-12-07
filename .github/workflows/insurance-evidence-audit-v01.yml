@@ -1,0 +1,97 @@
+name: Insurance evidence engineering audit v0.1
+on:
+  push:
+    branches: ['audit/insurance-evidence-readiness-v01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+        crypto: ['cryptography==46.0.4', 'cryptography>=47,<48']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9fe9c70decdbdc6f3b9c96094c691e701ca4c256
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install audit dependency
+        env:
+          CRYPTO: ${{ matrix.crypto }}
+        run: python -m pip install "$CRYPTO"
+      - name: Record provenance and run regression
+        shell: bash
+        run: |
+          mkdir -p audit-output
+          git rev-parse HEAD > audit-output/source-sha.txt
+          python -VV > audit-output/python.txt
+          python -m pip freeze > audit-output/dependencies.txt
+          git ls-files -z | xargs -0 sha256sum > audit-output/source-files.sha256
+          set +e
+          python -m unittest discover -s tests -v > audit-output/unit.log 2>&1
+          a=$?
+          python demo_edition/test_demo.py > audit-output/demo.log 2>&1
+          b=$?
+          python tests/kms_phase_a_acceptance.py > audit-output/kms.log 2>&1
+          c=$?
+          python tests/witness_phase_a_acceptance.py > audit-output/witness.log 2>&1
+          d=$?
+          printf 'unit=%s\ndemo=%s\nkms=%s\nwitness=%s\n' "$a" "$b" "$c" "$d" | tee audit-output/regression-exit.txt
+          test "$a$b$c$d" = "0000"
+      - name: Synthetic trust-boundary characterization (not formal acceptance)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p audit-output
+          PYTHONPATH="$PWD:$PWD/tests" python - <<'PY' | tee audit-output/security-probes.json
+          import json, copy
+          from cryptography.hazmat.primitives.asymmetric import ec
+          from independent_verification import verify_receipts_offline as v
+          from independent_verification.production_iv_readiness import evaluate
+          from test_decision_envelope_verifier_hardening import make_chain
+          from test_production_iv_readiness import good
+          from vnext.common import command, request, policy, SafetyPolicy
+          from bank_poc_vnext.runtime import evaluate as runtime_evaluate
+          chain, pub = make_chain(ec.generate_private_key(ec.SECP256R1()))
+          anchor = [{"record_hash":chain[-1]["record_hash"],"seq":chain[-1]["seq"]}]
+          changed = copy.deepcopy(chain)
+          changed[-1]["record"]["decision"] = "ALLOW"
+          changed[-1]["record_hash"] = v.record_hash(changed[-1]["record"], changed[-1]["seq"], changed[-1]["prev_hash"])
+          other, _ = make_chain(ec.generate_private_key(ec.SECP256R1()))
+          results = {
+              "classification":"SYNTHETIC_ENGINEERING_ONLY",
+              "clean_fixture_findings":v.verify(chain,pub,anchor)["findings"],
+              "modified_rehashed_findings":v.verify(changed,pub,anchor)["findings"],
+              "untrusted_signer_findings":v.verify(other,pub,anchor)["findings"],
+              "missing_record_findings":v.verify(chain[:-1],pub,anchor)["findings"],
+              "unsigned_anchor_accepted":not v.verify(chain,pub,anchor)["findings"],
+              "synthetic_manifest_ready":evaluate(good())["production_iv_ready"],
+              "formal_clean_room":False,
+              "production_approved":False,
+              "rc6_native_tested":False
+          }
+          try:
+              r=runtime_evaluate(command("EXECUTE_TRANSFER"),request(),policy(),[1.0,0.0,0.0,0.0],"en",SafetyPolicy())
+              results["mismatched_action_result"]=r["combined"]
+          except Exception as e:
+              results["mismatched_action_exception"]=type(e).__name__+": "+str(e)
+          print(json.dumps(results,indent=2,sort_keys=True))
+          PY
+          test "${PIPESTATUS[0]}" = 0
+      - name: Archive engineering evidence
+        if: always()
+        run: |
+          mkdir -p audit-output
+          (cd audit-output && find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-py${{ matrix.python }}-crypto${{ strategy.job-index }}
+          path: audit-output/
+          if-no-files-found: error
