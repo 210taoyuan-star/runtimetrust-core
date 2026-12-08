@@ -25,7 +25,7 @@ FILES = [
     "demo_edition/test_demo_v2.py",
     "demo_edition/requirements.txt",
     "demo_edition/static/index.html",
-    "artifacts/kms-binding-phase-a/receipt_signing.py",
+    "artifacts/kms-binding-phase-a/receipt_signing_hardened.py",
     "independent_verification/verify_receipts_offline_v2.py",
 ]
 
