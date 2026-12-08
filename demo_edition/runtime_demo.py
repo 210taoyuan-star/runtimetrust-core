@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
 
 import safety_decision  # real repository S-axis core
 from ai_command_validation import validate_ai_command
-from independent_verification import verify_receipts_offline as offline_verifier
+from independent_verification import verify_receipts_offline_v2 as offline_verifier
 
 
 def _load_receipt_signing():
@@ -195,7 +195,7 @@ def run_scenario(scenario: str) -> dict:
         "command_validation": "PASS",
         "core_module": "safety_decision.decide",
         "receipt_signer_module": "artifacts/kms-binding-phase-a/receipt_signing.py",
-        "offline_verifier_module": "independent_verification/verify_receipts_offline.py",
+        "offline_verifier_module": "independent_verification/verify_receipts_offline_v2.py",
         "claim_boundary": {
             "real_llm_api": False,
             "real_bank_kms_hsm": False,
