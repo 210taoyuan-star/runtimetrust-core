@@ -140,7 +140,7 @@ def main() -> None:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
         if rel == "bin/rrca-verify":
-            os.chmod(dst, 0o755)
+            os.chmod(dst, 0o700)
 
     requirements = ROOT / "demo_edition" / "requirements.txt"
     subprocess.run(
@@ -168,8 +168,8 @@ def main() -> None:
     (bundle / "INSTALL_OFFLINE.command").write_text(INSTALLER, encoding="utf-8")
     (bundle / "RUN_OFFLINE.command").write_text(RUNNER, encoding="utf-8")
     (bundle / "README.md").write_text(README, encoding="utf-8")
-    os.chmod(bundle / "INSTALL_OFFLINE.command", 0o755)
-    os.chmod(bundle / "RUN_OFFLINE.command", 0o755)
+    os.chmod(bundle / "INSTALL_OFFLINE.command", 0o700)
+    os.chmod(bundle / "RUN_OFFLINE.command", 0o700)
 
     manifest = {}
     for p in sorted(bundle.rglob("*")):
