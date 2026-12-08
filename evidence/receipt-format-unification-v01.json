@@ -1,0 +1,39 @@
+{
+  "evidence_id": "RRCA-RECEIPT-FORMAT-UNIFICATION-2026-12-09",
+  "status": "CANDIDATE_ONLY",
+  "base_commit": "6d6afe1df9900666f4dfc27dc395750a02a324a4",
+  "candidate_commit_before_evidence": "a2b4a5476817b6bf902347505aca3ee44b412b2f",
+  "pr": "https://github.com/210taoyuan-star/runtimetrust-core/pull/27",
+  "format_decision": {
+    "new_receipts": "runtimetrust-receipt-v1",
+    "legacy": "rrca.receipt.v1.7",
+    "legacy_handling": "preserve bytes; no relabeling or verifier fallback",
+    "signature_input": "lowercase 64-character record_hash ASCII bytes"
+  },
+  "local_verification": {
+    "command": "python -m unittest tests.test_utl_rfc8785_canonical tests.test_offline_verifier_v2 -v",
+    "result": "8/8 passed",
+    "raw_output_path": "evidence/receipt-format-unification-v01-test.log",
+    "raw_output_sha256": "65719f98bf8db5ea66b5849153f2a0bcd69c4af256d7b934cd641c9016ea39f6"
+  },
+  "source_sha256": {
+    "independent_verification/verify_receipts_offline_v2.py": "7aaeeb703359cb76951ee23e534c4d953b2c06b3488e2daceb1eb76d5c1908d8",
+    "tests/test_utl_rfc8785_canonical.py": "99c820666d92d459ca2de117adbe4b61b557152e4b05e279df6b7f7ef18772d6",
+    "docs/RECEIPT_SPEC.md": "24010b81415ad3aa97a9ff77eb2d6d584f31d3372536d92c3a9e14f29ecfb267"
+  },
+  "github_ci": {
+    "run_id": 48105700137,
+    "workflow": "threshold-closure",
+    "api_conclusion": "success",
+    "qualification": "job/steps API inconsistent (job says success while checkout and test steps remain in_progress); not accepted as independent conformance evidence"
+  },
+  "open_acceptance": {
+    "global_security": "FAIL_CLOSED",
+    "static_scan": "FAIL",
+    "release": "BLOCKED",
+    "independent_verifier_pin": "NOT_VERIFIED",
+    "duplicate_key_cli_path": "NOT_VERIFIED",
+    "cross_language_vectors": "NOT_COMPLETE",
+    "independent_approval": "NOT_OBTAINED"
+  }
+}
