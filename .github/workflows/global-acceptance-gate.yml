@@ -1,0 +1,72 @@
+name: Global Acceptance Gate candidate
+on:
+  push:
+    branches: ['audit/global-acceptance-gate-v01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engineering:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+        crypto: ['46.0.4', '47.0.0']
+    env:
+      RRCA_MATRIX: ${{ matrix.python }}-${{ matrix.crypto }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install 'cryptography==${{ matrix.crypto }}'
+      - name: Mandatory engineering acceptance
+        run: python scripts/global_acceptance_gate.py run evidence
+      - name: Preserve original acceptance output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ga-evidence-${{ matrix.python }}-${{ matrix.crypto }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
+  verify:
+    needs: engineering
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+        crypto: ['46.0.4', '47.0.0']
+    env:
+      RRCA_MATRIX: ${{ matrix.python }}-${{ matrix.crypto }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ga-evidence-${{ matrix.python }}-${{ matrix.crypto }}
+          path: evidence
+      - name: Verify evidence completeness and digest
+        run: python3 scripts/global_acceptance_gate.py verify evidence
+  gate:
+    needs: [engineering, verify]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both matrices
+        env:
+          ENGINEERING: ${{ needs.engineering.result }}
+          VERIFY: ${{ needs.verify.result }}
+        run: |
+          test "$ENGINEERING" = success
+          test "$VERIFY" = success
+          echo ENGINEERING_ACCEPTANCE_ONLY
+          echo RELEASE_BLOCKED
