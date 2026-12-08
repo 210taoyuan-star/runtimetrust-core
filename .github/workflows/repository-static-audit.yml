@@ -3,6 +3,7 @@ on:
   push:
     branches: ['audit/global-acceptance-gate-v01']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -10,18 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      AUDIT_SHA: '123912513bd48f0c0e81c804273b7a35592c2502'
+      AUDIT_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '123912513bd48f0c0e81c804273b7a35592c2502'
+          ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Verify exact audit target and install scanner
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$AUDIT_SHA"
           test -z "$(git status --porcelain)"
-          python3 -m venv "$RUNNER_TEMP/rrca-scan-venv"
+          python -m venv "$RUNNER_TEMP/rrca-scan-venv"
           "$RUNNER_TEMP/rrca-scan-venv/bin/python" -m pip install 'bandit==1.8.3'
       - name: Preserve source snapshot
         run: |
@@ -39,10 +43,24 @@ jobs:
           OUT="$RUNNER_TEMP/rrca-static-audit"
           mkdir "$OUT"
           PY="$RUNNER_TEMP/rrca-scan-venv/bin/python"
+          "$PY" --version > "$OUT/python-version.txt"
           "$PY" -m pip freeze > "$OUT/scanner-dependencies.txt"
           "$PY" -m bandit --version > "$OUT/scanner-version.txt"
+          CONTROL="$RUNNER_TEMP/rrca-bandit-controls"
+          mkdir "$CONTROL"
+          printf 'assert True\n' > "$CONTROL/positive.py"
+          printf 'value = 1\n' > "$CONTROL/negative.py"
           set +e
-          "$PY" -m bandit -r . -f json -o "$OUT/bandit.json" > "$OUT/bandit.log" 2>&1
+          "$PY" -m bandit --ignore-nosec "$CONTROL/positive.py" -f json -o "$OUT/positive.json" > "$OUT/positive.log" 2>&1
+          POS=$?
+          "$PY" -m bandit --ignore-nosec "$CONTROL/negative.py" -f json -o "$OUT/negative.json" > "$OUT/negative.log" 2>&1
+          NEG=$?
+          set -e
+          test "$POS" = 1
+          test "$NEG" = 0
+          "$PY" -c 'import json,sys,pathlib; p=pathlib.Path(sys.argv[1]); a=json.loads((p/"positive.json").read_text()); b=json.loads((p/"negative.json").read_text()); sys.exit(not (not a["errors"] and not b["errors"] and any(x["test_id"]=="B101" for x in a["results"]) and not b["results"]))' "$OUT"
+          set +e
+          "$PY" -m bandit --ignore-nosec -r . -f json -o "$OUT/bandit.json" > "$OUT/bandit.log" 2>&1
           CODE=$?
           set -e
           printf '%s\n' "$CODE" > "$OUT/bandit-exit.txt"
@@ -73,10 +91,12 @@ jobs:
           scanned={str(pathlib.Path(k)) for k in metrics if k!="_totals"}
           py={r["path"] for r in rows if r["path"].endswith(".py")}
           missing=sorted(py-scanned)
-          data={"audit_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"run":__import__("os").environ["GITHUB_RUN_ID"],"tracked_count":len(rows),"python_count":len(py),"bandit_missing":missing,"bandit_errors":len(report.get("errors",[])),"findings":len(report.get("results",[])),"parse_errors":[r["path"] for r in rows if r["check"]=="parse_error"],"entries":rows,"release_authorized":False}
+          data={"audit_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"run":__import__("os").environ["GITHUB_RUN_ID"],"tracked_count":len(rows),"python_count":len(py),"bandit_missing":missing,"bandit_errors":len(report.get("errors",[])),"findings":len(report.get("results",[])),"attempt":__import__("os").environ["GITHUB_RUN_ATTEMPT"],"parse_errors":[r["path"] for r in rows if r["check"]=="parse_error"],"entries":rows,"release_authorized":False}
           (out/"coverage.json").write_text(json.dumps(data,indent=2,sort_keys=True))
           print("STATIC_SCAN_RESULT",json.dumps({k:v for k,v in data.items() if k!="entries"}))
-          if missing or data["bandit_errors"] or data["parse_errors"] or len(rows)!=295: sys.exit(1)
+          if not py or not rows or missing or scanned-py or data["bandit_errors"] or data["parse_errors"]: sys.exit(1)
+          if data["findings"]: sys.exit(1)
+          print("STATIC_SECURITY_SCAN_PASS")
           PYCODE
       - name: Seal static scan output
         if: always()
