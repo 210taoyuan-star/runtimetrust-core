@@ -1,0 +1,76 @@
+{
+  "record_id": "P0-06-HISTORICAL-ASSET-DELIVERY-ISOLATION-2026-12-08",
+  "formal_status": "CANDIDATE_DEMO_ISOLATION_PASS_HISTORICAL_RECOVERY_OPEN",
+  "repository": "210taoyuan-star/runtimetrust-core",
+  "branch": "audit/global-acceptance-gate-v01",
+  "tested_commit": "35f3849c2ad546bc0590e8ee3711e3efbc9bf3f2",
+  "implemented_boundary": {
+    "active_demo_runtime": "demo_edition/runtime_demo_v2.py",
+    "active_signer": "artifacts/kms-binding-phase-a/receipt_signing_hardened.py",
+    "active_offline_verifier": "independent_verification/verify_receipts_offline_v2.py",
+    "bundle_builder": "offline_demo/build_offline_bundle.py",
+    "frozen_paths_excluded_from_bundle": [
+      "demo_edition/runtime_demo.py",
+      "demo_edition/test_demo.py",
+      "artifacts/kms-binding-phase-a/receipt_signing.py",
+      "independent_verification/verify_receipts_offline.py"
+    ],
+    "evidence_and_recovered_runtime_assets_in_bundle": false
+  },
+  "local_verification": {
+    "delivery_isolation_controls": "3/3 PASS",
+    "v2_demo_scenarios": "10/10 PASS",
+    "python_compile": "PASS"
+  },
+  "github_actions": {
+    "run_id": 48041433981,
+    "tested_commit": "35f3849c2ad546bc0590e8ee3711e3efbc9bf3f2",
+    "engineering_matrix": "4/4 PASS",
+    "evidence_verification_matrix": "4/4 PASS",
+    "regression_tests_per_matrix": 577,
+    "delivery_isolation_tests_per_matrix": 3,
+    "static_security": "FAIL",
+    "global_security_acceptance": "FAIL CLOSED",
+    "artifacts": [
+      {
+        "artifact_id": 16159660223,
+        "matrix": "3.11-47.0.0",
+        "sha256": "5688244d5dce40822a8dad971a4627650afd3cef6534835baf361724411eb9ac",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      },
+      {
+        "artifact_id": 16158367282,
+        "matrix": "3.11-46.0.4",
+        "sha256": "c7f0305d05e47683c9838c78ca6b12738aff1e918c7c7f99b74793ea4ee7d505",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      },
+      {
+        "artifact_id": 16158117536,
+        "matrix": "3.13-46.0.4",
+        "sha256": "b139efcf5061566dd3d839eb6d45c261ec5de0bae47a979397f133db60c70a4a",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      },
+      {
+        "artifact_id": 16157779308,
+        "matrix": "3.13-47.0.0",
+        "sha256": "22ae5606ef3ba0d5388b720d27357841c0a58490c79f05598bf486327a10a2ac",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      }
+    ]
+  },
+  "remaining_open": [
+    "The original historical air-gap workflow and delivery assets identified in docs/utl01/P0_AUDIT_CLOSURE.md AUD-01 have not been recovered.",
+    "No production air-gap egress attempt observation or trusted historical provenance is claimed.",
+    "This closes isolation for the current candidate offline demo bundle only; it does not close P0-06 globally."
+  ],
+  "release_boundary": {
+    "REPOSITORY_STATIC_SECURITY": "FAIL",
+    "GLOBAL_SECURITY_ACCEPTANCE": "FAIL CLOSED",
+    "PRODUCTION_RELEASE_POLICY": "BLOCKED",
+    "RELEASE_NON_BYPASSABILITY": "NOT_VERIFIED"
+  }
+}
