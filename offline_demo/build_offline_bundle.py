@@ -26,7 +26,7 @@ FILES = [
     "demo_edition/requirements.txt",
     "demo_edition/static/index.html",
     "artifacts/kms-binding-phase-a/receipt_signing.py",
-    "independent_verification/verify_receipts_offline.py",
+    "independent_verification/verify_receipts_offline_v2.py",
 ]
 
 INSTALLER = r'''#!/bin/bash
@@ -107,7 +107,7 @@ No external LLM, bank KMS/HSM, witness, CDN, telemetry, or package index is used
 during offline operation.
 
 The RuntimeTrust AI-command validator, decision core, Phase-A receipt signer and
-offline verifier are real repository modules. AI proposals, policy metadata,
+hardened v2 offline verifier is the production demo entry point. AI proposals, policy metadata,
 KMS and anchors remain explicit demonstration fixtures. Production IV is not claimed.
 '''
 
