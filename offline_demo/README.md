@@ -8,7 +8,7 @@ Prepare the complete demo on a connected staging machine, transfer the resulting
 
 Runtime path remains:
 
-`User -> Simulated AI Agent -> real RuntimeTrust core -> traffic light -> Bank Core simulator -> real Decision Receipt / offline verifier`
+`User -> Simulated AI Agent -> real RuntimeTrust core -> traffic light -> Bank Core simulator -> real Decision Receipt / hardened v2 offline verifier`
 
 ## No external calls during offline operation
 
@@ -70,7 +70,7 @@ The browser opens `http://127.0.0.1:8765`.
 - green: real S-axis `ALLOW` + real demo receipt signature + independent verification;
 - yellow: real S-axis `REVIEW` for the high-risk fixture;
 - yellow: virtual KMS outage -> named refusal, no local fallback, operational `HOLD`;
-- red: altered receipt -> real offline verifier finds `RECORD_HASH_MISMATCH`.
+- red: altered receipt -> hardened v2 offline verifier finds `RECORD_HASH_MISMATCH`.
 
 ## Claim boundary
 
