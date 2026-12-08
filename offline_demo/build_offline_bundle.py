@@ -28,6 +28,7 @@ FILES = [
     "artifacts/kms-binding-phase-a/receipt_signing_hardened.py",
     "independent_verification/verify_receipts.py",
     "independent_verification/verify_receipts_offline_v2.py",
+    "bin/rrca-verify",
 ]
 
 INSTALLER = r'''#!/bin/bash
@@ -138,6 +139,8 @@ def main() -> None:
         dst = app / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
+        if rel == "bin/rrca-verify":
+            os.chmod(dst, 0o755)
 
     requirements = ROOT / "demo_edition" / "requirements.txt"
     subprocess.run(
