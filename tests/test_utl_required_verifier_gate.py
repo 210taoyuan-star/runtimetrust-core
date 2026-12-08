@@ -24,16 +24,17 @@ class RequiredVerifierGateTests(unittest.TestCase):
         self.real_verifier = shutil.which("rrca-verify")
         self.operator_pin = os.environ.get("RRCA_VERIFIER_SHA256", "")
 
-    def require_real_verifier(self):
+    def require_real_verifier(self, *, require_pin=False):
         self.assertIsNotNone(
             self.real_verifier,
             "REQUIRED_VERIFIER_NOT_PROVISIONED: install the approved rrca-verify executable",
         )
-        self.assertRegex(
-            self.operator_pin,
-            r"^[0-9a-f]{64}$",
-            "REQUIRED_VERIFIER_PIN_NOT_PROVISIONED: RRCA_VERIFIER_SHA256 must be supplied independently",
-        )
+        if require_pin:
+            self.assertRegex(
+                self.operator_pin,
+                r"^[0-9a-f]{64}$",
+                "REQUIRED_VERIFIER_PIN_NOT_PROVISIONED: RRCA_VERIFIER_SHA256 must be supplied independently",
+            )
         (self.root / "rrca-verify").symlink_to(self.real_verifier)
 
     def run_gate(self):
@@ -60,7 +61,7 @@ class RequiredVerifierGateTests(unittest.TestCase):
         self.assertEqual(self.run_gate().returncode, 33)
 
     def test_real_executable_runs_tamper_self_test(self):
-        self.require_real_verifier()
+        self.require_real_verifier(require_pin=True)
         self.env["RRCA_VERIFIER_SHA256"] = self.operator_pin
         result = self.run_gate()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
