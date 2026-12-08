@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 jobs:
+  repository_static_security:
+    uses: ./.github/workflows/repository-static-audit.yml
+    permissions:
+      contents: read
   engineering:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -72,7 +76,7 @@ jobs:
           echo RELEASE_BLOCKED
 
   global_security_acceptance:
-    needs: [engineering, verify, engineering_gate]
+    needs: [engineering, verify, engineering_gate, repository_static_security]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -81,9 +85,16 @@ jobs:
           ENGINEERING: ${{ needs.engineering.result }}
           VERIFY: ${{ needs.verify.result }}
           ENGINEERING_GATE: ${{ needs.engineering_gate.result }}
+          STATIC_SECURITY: ${{ needs.repository_static_security.result }}
         run: |
           set -euo pipefail
           printf 'Engineering=%s Verify=%s EngineeringGate=%s\n' "$ENGINEERING" "$VERIFY" "$ENGINEERING_GATE"
+          printf 'StaticSecurity=%s\n' "$STATIC_SECURITY"
+          if [ "$ENGINEERING" != success ] || [ "$VERIFY" != success ] || [ "$ENGINEERING_GATE" != success ] || [ "$STATIC_SECURITY" != success ]; then
+            echo 'GSA_DENIED: mandatory engineering or static security dependency failed'
+            echo 'RELEASE_BLOCKED'
+            exit 1
+          fi
           echo 'GSA_NOT_ESTABLISHED: mandatory independent domain validators not integrated'
           echo 'RELEASE_BLOCKED'
           exit 1
