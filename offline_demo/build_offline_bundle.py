@@ -21,8 +21,8 @@ FILES = [
     "runtime_threshold_policy.py",
     "threshold_source.py",
     "threshold_contract.py",
-    "demo_edition/runtime_demo.py",
-    "demo_edition/test_demo.py",
+    "demo_edition/runtime_demo_v2.py",
+    "demo_edition/test_demo_v2.py",
     "demo_edition/requirements.txt",
     "demo_edition/static/index.html",
     "artifacts/kms-binding-phase-a/receipt_signing.py",
@@ -63,10 +63,10 @@ if [ ! -d .venv ]; then
 fi
 source .venv/bin/activate
 python -m pip install --no-index --find-links "$(pwd)/wheelhouse" -r app/demo_edition/requirements.txt
-python -m py_compile app/ai_command_validation.py app/demo_edition/runtime_demo.py
+python -m py_compile app/ai_command_validation.py app/demo_edition/runtime_demo_v2.py
 (
   cd app/demo_edition
-  ../../.venv/bin/python test_demo.py
+  ../../.venv/bin/python test_demo_v2.py
 )
 
 echo
@@ -74,7 +74,7 @@ echo "NETWORK PACKAGE INDEX       NOT USED"
 echo "AI Command Validation       PASS"
 echo "RuntimeTrust Core           PASS"
 echo "Receipt Signing             PASS"
-echo "Offline Verifier            PASS"
+echo "Hardened v2 Offline Verifier PASS"
 echo "Virtual KMS                 PASS"
 echo "Browser UI                  READY"
 echo
@@ -90,7 +90,7 @@ if [ ! -x .venv/bin/python ]; then
 fi
 cd app/demo_edition
 ( sleep 1.2; open "http://127.0.0.1:8765" >/dev/null 2>&1 || true ) &
-exec ../../.venv/bin/python runtime_demo.py
+exec ../../.venv/bin/python runtime_demo_v2.py
 '''
 
 README = r'''# RuntimeTrust Offline Demo Bundle
@@ -107,7 +107,7 @@ No external LLM, bank KMS/HSM, witness, CDN, telemetry, or package index is used
 during offline operation.
 
 The RuntimeTrust AI-command validator, decision core, Phase-A receipt signer and
-hardened v2 offline verifier is the production demo entry point. AI proposals, policy metadata,
+hardened v2 offline verifier are packaged for the v2 demo runtime. AI proposals, policy metadata,
 KMS and anchors remain explicit demonstration fixtures. Production IV is not claimed.
 '''
 
