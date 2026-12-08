@@ -70,6 +70,7 @@ python -m py_compile app/ai_command_validation.py app/demo_edition/runtime_demo_
   cd app/demo_edition
   ../../.venv/bin/python test_demo_v2.py
 )
+./app/bin/rrca-verify --self-test-tamper
 
 echo
 echo "NETWORK PACKAGE INDEX       NOT USED"
@@ -108,8 +109,9 @@ offline / air-gapped demonstration environment.
 No external LLM, bank KMS/HSM, witness, CDN, telemetry, or package index is used
 during offline operation.
 
-The RuntimeTrust AI-command validator, decision core, Phase-A receipt signer and
-versioned v2 verifier entry are packaged for the v2 demo runtime. AI proposals, policy metadata,
+The RuntimeTrust AI-command validator, decision core, Phase-A receipt signer,
+versioned v2 verifier entry, and executable `app/bin/rrca-verify` are packaged.
+The installer runs the real Ed25519 positive and tamper-negative verifier self-test. AI proposals, policy metadata,
 KMS and anchors remain explicit demonstration fixtures. Production IV is not claimed.
 '''
 
