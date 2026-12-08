@@ -17,7 +17,19 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if (PROJECT_ROOT / "independent_verification").is_dir():
     sys.path.insert(0, str(PROJECT_ROOT))
 
+EXPECTED_SOURCE_SHA256 = {
+    "independent_verification/verify_receipts.py": "d8caddc410192e0951b6f3b9c676de0b2a0e34afd56d060c4a3ed21de75b5bc8",
+    "independent_verification/verify_receipts_offline_v2.py": "8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008",
+}
 MAX_INPUT_BYTES = 16 * 1024 * 1024
+
+
+def check_source_integrity():
+    for relative, expected in EXPECTED_SOURCE_SHA256.items():
+        path = PROJECT_ROOT / relative
+        digest = __import__("hashlib").sha256(path.read_bytes()).hexdigest()
+        if digest != expected:
+            raise ValueError("VERIFIER_SOURCE_HASH_MISMATCH:" + relative)
 
 
 def _unique_pairs(pairs):
@@ -95,6 +107,12 @@ def main(argv=None):
                         help="run real Ed25519 positive and tamper-negative controls")
     parser.add_argument("--version", action="version", version="rrca-verify 2.0.0")
     args = parser.parse_args(argv)
+
+    try:
+        check_source_integrity()
+    except Exception as exc:
+        print("VERIFIER_SOURCE_INTEGRITY_FAIL:" + str(exc))
+        return 70
 
     if args.self_test_tamper:
         ok, code = self_test()
