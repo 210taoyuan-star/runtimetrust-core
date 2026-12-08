@@ -1,0 +1,110 @@
+name: RRCA P0 candidate acceptance
+on:
+  push:
+    branches:
+      - 'audit/p0-*'
+  pull_request:
+    branches:
+      - 'audit/global-acceptance-gate-v01'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repository_static_security:
+    uses: ./.github/workflows/repository-static-audit.yml
+    permissions:
+      contents: read
+  engineering:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+        crypto: ['46.0.4', '47.0.0']
+    env:
+      RRCA_MATRIX: ${{ matrix.python }}-${{ matrix.crypto }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install 'cryptography==${{ matrix.crypto }}'
+      - name: Provision candidate verifier for real CLI gate controls
+        run: |
+          chmod 755 bin/rrca-verify
+          echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
+      - name: Mandatory engineering acceptance
+        run: python scripts/global_acceptance_gate.py run "$RUNNER_TEMP/rrca-ga-evidence"
+      - name: Preserve acceptance output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ga-evidence-${{ matrix.python }}-${{ matrix.crypto }}
+          path: ${{ runner.temp }}/rrca-ga-evidence/
+          if-no-files-found: error
+          retention-days: 90
+  verify:
+    needs: engineering
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+        crypto: ['46.0.4', '47.0.0']
+    env:
+      RRCA_MATRIX: ${{ matrix.python }}-${{ matrix.crypto }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ga-evidence-${{ matrix.python }}-${{ matrix.crypto }}
+          path: ${{ runner.temp }}/rrca-ga-evidence
+      - name: Verify evidence completeness and digest
+        run: python scripts/global_acceptance_gate.py verify "$RUNNER_TEMP/rrca-ga-evidence"
+  engineering_gate:
+    needs: [engineering, verify]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both matrices
+        env:
+          ENGINEERING: ${{ needs.engineering.result }}
+          VERIFY: ${{ needs.verify.result }}
+        run: |
+          test "$ENGINEERING" = success
+          test "$VERIFY" = success
+          echo ENGINEERING_ACCEPTANCE_ONLY
+          echo RELEASE_BLOCKED
+  global_security_acceptance:
+    needs: [engineering, verify, engineering_gate, repository_static_security]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject incomplete mandatory global assurance
+        env:
+          ENGINEERING: ${{ needs.engineering.result }}
+          VERIFY: ${{ needs.verify.result }}
+          ENGINEERING_GATE: ${{ needs.engineering_gate.result }}
+          STATIC_SECURITY: ${{ needs.repository_static_security.result }}
+        run: |
+          set -euo pipefail
+          printf 'Engineering=%s Verify=%s EngineeringGate=%s\n' "$ENGINEERING" "$VERIFY" "$ENGINEERING_GATE"
+          printf 'StaticSecurity=%s\n' "$STATIC_SECURITY"
+          if [ "$ENGINEERING" != success ] || [ "$VERIFY" != success ] || [ "$ENGINEERING_GATE" != success ] || [ "$STATIC_SECURITY" != success ]; then
+            echo 'GSA_DENIED: mandatory engineering or static security dependency failed'
+            echo 'RELEASE_BLOCKED'
+            exit 1
+          fi
+          echo 'GSA_NOT_ESTABLISHED: mandatory independent domain validators not integrated'
+          echo 'RELEASE_BLOCKED'
+          exit 1

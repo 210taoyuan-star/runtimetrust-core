@@ -26,7 +26,9 @@ FILES = [
     "demo_edition/requirements.txt",
     "demo_edition/static/index.html",
     "artifacts/kms-binding-phase-a/receipt_signing_hardened.py",
+    "independent_verification/verify_receipts.py",
     "independent_verification/verify_receipts_offline_v2.py",
+    "bin/rrca-verify",
 ]
 
 INSTALLER = r'''#!/bin/bash
@@ -68,6 +70,7 @@ python -m py_compile app/ai_command_validation.py app/demo_edition/runtime_demo_
   cd app/demo_edition
   ../../.venv/bin/python test_demo_v2.py
 )
+./app/bin/rrca-verify --self-test-tamper
 
 echo
 echo "NETWORK PACKAGE INDEX       NOT USED"
@@ -106,8 +109,9 @@ offline / air-gapped demonstration environment.
 No external LLM, bank KMS/HSM, witness, CDN, telemetry, or package index is used
 during offline operation.
 
-The RuntimeTrust AI-command validator, decision core, Phase-A receipt signer and
-hardened v2 offline verifier are packaged for the v2 demo runtime. AI proposals, policy metadata,
+The RuntimeTrust AI-command validator, decision core, Phase-A receipt signer,
+versioned v2 verifier entry, and executable `app/bin/rrca-verify` are packaged.
+The installer runs the real Ed25519 positive and tamper-negative verifier self-test. AI proposals, policy metadata,
 KMS and anchors remain explicit demonstration fixtures. Production IV is not claimed.
 '''
 
@@ -137,6 +141,8 @@ def main() -> None:
         dst = app / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
+        if rel == "bin/rrca-verify":
+            os.chmod(dst, 0o700)
 
     requirements = ROOT / "demo_edition" / "requirements.txt"
     subprocess.run(
@@ -164,8 +170,8 @@ def main() -> None:
     (bundle / "INSTALL_OFFLINE.command").write_text(INSTALLER, encoding="utf-8")
     (bundle / "RUN_OFFLINE.command").write_text(RUNNER, encoding="utf-8")
     (bundle / "README.md").write_text(README, encoding="utf-8")
-    os.chmod(bundle / "INSTALL_OFFLINE.command", 0o755)
-    os.chmod(bundle / "RUN_OFFLINE.command", 0o755)
+    os.chmod(bundle / "INSTALL_OFFLINE.command", 0o700)
+    os.chmod(bundle / "RUN_OFFLINE.command", 0o700)
 
     manifest = {}
     for p in sorted(bundle.rglob("*")):

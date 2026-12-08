@@ -18,6 +18,7 @@ class OfflineDeliveryIsolationTests(unittest.TestCase):
         self.assertIn("demo_edition/runtime_demo_v2.py", files)
         self.assertIn("demo_edition/test_demo_v2.py", files)
         self.assertIn("artifacts/kms-binding-phase-a/receipt_signing_hardened.py", files)
+        self.assertIn("independent_verification/verify_receipts.py", files)
         self.assertIn("independent_verification/verify_receipts_offline_v2.py", files)
         for frozen in (
             "demo_edition/runtime_demo.py",

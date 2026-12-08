@@ -7,10 +7,14 @@ from contextlib import closing
 import test_utl_risk_budget as fixtures
 from rrca_utl.reference_monitor import ReferenceMonitor
 
-@unittest.skipUnless(hasattr(socket,"AF_UNIX"),"Unix sockets required")
 class ReferenceMonitorTests(unittest.TestCase):
     @classmethod
-    def setUpClass(cls):fixtures.RiskBudgetTests.setUpClass()
+    def setUpClass(cls):
+        super().setUpClass()
+        if not hasattr(socket, "AF_UNIX"):
+            raise RuntimeError("REQUIRED_UNIX_SOCKETS_UNAVAILABLE")
+        fixtures.RiskBudgetTests.setUpClass()
+
     def setUp(self):
         self.f=fixtures.RiskBudgetTests()
         self.f.setUp()

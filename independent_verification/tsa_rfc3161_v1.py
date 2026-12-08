@@ -11,10 +11,15 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+OPENSSL_EXECUTABLE = "/usr/bin/openssl"
+
+
 def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
-                    earliest, latest, openssl="/usr/bin/openssl", verification_time=None):
+                    earliest, latest, openssl=OPENSSL_EXECUTABLE, verification_time=None):
     def out(status, code):
         return {"status": status, "code": code, "production_approved": False}
+    if openssl != OPENSSL_EXECUTABLE:
+        return out("FAIL", "TSA_EXECUTABLE_NOT_TRUSTED")
     if response is None:
         return out("INCOMPLETE", "TSA_PROOF_MISSING")
     if crl_file is None:

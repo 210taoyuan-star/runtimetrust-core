@@ -41,8 +41,12 @@ g.submit('crash-id', 'baseline', DESTINATION)
 sys.exit(99)
 """
 
-@unittest.skipUnless(os.name=="posix","SIGKILL lab requires POSIX")
 class CrashRecoveryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        if os.name != "posix" or not hasattr(signal, "SIGKILL"):
+            raise RuntimeError("REQUIRED_POSIX_SIGKILL_UNAVAILABLE")
     def exercise(self, phase, committed, journal_mode):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"demo.db"
