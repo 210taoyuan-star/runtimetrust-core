@@ -7,7 +7,7 @@ import sys
 import unittest
 
 CODE = r"""
-from independent_verification.verify_receipts_offline import PublicKeyInfo, _verify_signature
+from independent_verification.verify_receipts_offline_v2 import PublicKeyInfo, _verify_signature
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 class Fake:
     def verify(self, *args):
