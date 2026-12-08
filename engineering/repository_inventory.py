@@ -5,9 +5,26 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import stat
+
+GIT_EXECUTABLE = Path('/usr/bin/git')
+
+def trusted_git():
+    p = GIT_EXECUTABLE.resolve(strict=True)
+    for item in (p, *p.parents):
+        info = item.stat()
+        if info.st_uid != 0 or info.st_mode & 0o022:
+            raise ValueError('UNTRUSTED_GIT_PATH')
+    if not stat.S_ISREG(p.stat().st_mode) or not os.access(p, os.X_OK):
+        raise ValueError('GIT_NOT_EXECUTABLE')
+    return str(p)
 
 def git(*args):
-    return subprocess.check_output(["git", *args], timeout=120)
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+           "GIT_NO_REPLACE_OBJECTS": "1", "GIT_OPTIONAL_LOCKS": "0",
+           "GIT_TERMINAL_PROMPT": "0"}
+    return subprocess.check_output([trusted_git(), *args], timeout=120, env=env)
 
 def inventory():
     head = git("rev-parse", "HEAD").decode().strip()
