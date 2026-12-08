@@ -1,0 +1,50 @@
+{
+  "record_id": "P0-04-KMS-SIGNER-HARDENING-2026-12-08",
+  "formal_status": "ENGINEERING_CANDIDATE_LOCAL_CONTROLS_PASS",
+  "repository": "210taoyuan-star/runtimetrust-core",
+  "branch": "audit/global-acceptance-gate-v01",
+  "baseline_commit": "6ea3a47441294538badc09604e62161009eccebc",
+  "candidate_files": {
+    "frozen_original": {
+      "path": "artifacts/kms-binding-phase-a/receipt_signing.py",
+      "blob_sha": "da687461c775e8e8c9196c377cb8368d1e9f25b9",
+      "modified": false
+    },
+    "hardened_copy": {
+      "path": "artifacts/kms-binding-phase-a/receipt_signing_hardened.py",
+      "blob_sha": "810f7ad808e5deaa5a3a3e6e2de950bbaacb7294",
+      "sha256": "a6d939a85c3958a53f9a299317c4d68bd8290472e79bc6e8f600f470f3b0d4c9",
+      "assert_count": 0
+    },
+    "new_acceptance_controls": {
+      "path": "tests/kms_hardened_acceptance.py",
+      "blob_sha": "97ba8689678580b68b820030c63ecfba12e32752",
+      "sha256": "07520d0f7e23b8ccf4517c254178387ed2002ef517e4c78a2b97b70241d596d4"
+    }
+  },
+  "local_verification": {
+    "python_compile": "PASS",
+    "existing_kms_phase_a_controls": "24/24 PASS",
+    "new_real_crypto_controls": "9/9 PASS",
+    "optimized_python_mode": "PASS",
+    "controls": [
+      "KMS binding missing: fail closed",
+      "Public key reference missing during preflight or signing: fail closed",
+      "KMS outage with local PEM configured: no local fallback",
+      "Ed25519 signature verifies against real generated public key",
+      "invalid Ed25519 signature rejected",
+      "record mutation does not match signed record hash",
+      "key rotation binds each envelope to the key that signed it",
+      "python -O retains missing-binding and missing-public-key refusals"
+    ]
+  },
+  "github_actions": {
+    "run_id": null,
+    "status": "AWAITING_RUN"
+  },
+  "limitations": [
+    "Tests use generated test keys and a mock KMS binding; no bank KMS/HSM endpoint was contacted.",
+    "This record does not establish HSM custody, bank integration, full repository regression, or production release eligibility.",
+    "REPOSITORY_STATIC_SECURITY remains FAIL; GLOBAL_SECURITY_ACCEPTANCE remains FAIL CLOSED; PRODUCTION_RELEASE_POLICY remains BLOCKED."
+  ]
+}
