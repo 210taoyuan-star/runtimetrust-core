@@ -158,7 +158,7 @@ ess_cert_id_alg = sha256
         r = verify_response(self.response, self.imprint, ca_file=self.p/"root.pem",
                             crl_file=self.p/"good.crl", policy_oid=OID,
                             earliest=self.earliest, latest=self.latest,
-                            openssl="/tmp/attacker-controlled-openssl")
+                            openssl="untrusted-openssl")
         self.assertEqual((r["status"], r["code"]),
                          ("FAIL", "TSA_EXECUTABLE_NOT_TRUSTED"), r)
         self.assertFalse(r["production_approved"])
