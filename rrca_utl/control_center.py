@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -38,12 +39,25 @@ CLAIMS={"physical_power_loss_verified":False,"external_witness_integrated":False
         "public_release_approved":False,"evidence_signed":False}
 MAX_LOG=131072
 
+def _source_git(*args):
+    executable=Path("/usr/bin/git").resolve(strict=True)
+    for item in (executable,*executable.parents):
+        info=item.stat()
+        if info.st_uid!=0 or info.st_mode & 0o022:
+            raise ValueError("UNTRUSTED_GIT_PATH")
+    if not stat.S_ISREG(executable.stat().st_mode) or not os.access(executable,os.X_OK):
+        raise ValueError("GIT_NOT_EXECUTABLE")
+    env={"PATH":"/usr/bin:/bin","LANG":"C","LC_ALL":"C",
+         "GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null",
+         "GIT_NO_REPLACE_OBJECTS":"1","GIT_OPTIONAL_LOCKS":"0","GIT_TERMINAL_PROMPT":"0"}
+    return subprocess.run([str(executable),*args],cwd=ROOT,env=env,capture_output=True,check=True,timeout=5).stdout
+
 def source_identity():
     try:
-        head=subprocess.run(["git","rev-parse","HEAD"],cwd=ROOT,capture_output=True,check=True,timeout=5).stdout.decode().strip()
-        dirty=subprocess.run(["git","status","--porcelain"],cwd=ROOT,capture_output=True,check=True,timeout=5).stdout
+        head=_source_git("rev-parse","HEAD").decode().strip()
+        dirty=_source_git("status","--porcelain")
         return {"commit":head if re.fullmatch(r"[0-9a-f]{40}",head) else None,"working_tree_clean":not bool(dirty)}
-    except (OSError,subprocess.SubprocessError,UnicodeError):
+    except (OSError,subprocess.SubprocessError,ValueError):
         return {"commit":None,"working_tree_clean":None}
 
 def run_suite(suite,*,on_log=None):
