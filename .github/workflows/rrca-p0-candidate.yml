@@ -29,6 +29,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install 'cryptography==${{ matrix.crypto }}'
+      - name: Provision candidate verifier for real CLI gate controls
+        run: |
+          chmod 755 bin/rrca-verify
+          echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
       - name: Mandatory engineering acceptance
         run: python scripts/global_acceptance_gate.py run "$RUNNER_TEMP/rrca-ga-evidence"
       - name: Preserve acceptance output
