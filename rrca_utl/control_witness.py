@@ -67,13 +67,14 @@ def verify_archive(vault,checkpoint,*,expected_key,archive_id,expected_checkpoin
     """A separately retained latest checkpoint digest is mandatory."""
     result={"signature_valid":False,"latest_anchor_matches":False,"archive_matches":False,
             "verified":False,"external_witness_integrated":False,"trusted_timestamp":False,
-            "production_approved":False}
+            "production_approved":False,"verification_error":None}
     try:
         if not verify_signature(checkpoint,expected_key=expected_key,archive_id=archive_id):return result
         result["signature_valid"]=True
         result["latest_anchor_matches"]=digest(expected_checkpoint_digest)==sha256(checkpoint)
         result["archive_matches"]=inventory(vault)==checkpoint["body"]["items"]
         result["verified"]=result["latest_anchor_matches"] and result["archive_matches"]
-    except Exception:
-        pass
+    except Exception as exc:
+        result["verified"]=False
+        result["verification_error"]=type(exc).__name__
     return result
