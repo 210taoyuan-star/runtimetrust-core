@@ -12,12 +12,17 @@ class RequiredVerifierGateTests(unittest.TestCase):
     def setUp(self):
         bash = shutil.which("bash")
         sha256sum = shutil.which("sha256sum")
+        python3 = shutil.which("python3")
         self.assertIsNotNone(bash, "REQUIRED_BASH_MISSING")
         self.assertIsNotNone(sha256sum, "REQUIRED_SHA256SUM_MISSING")
+        self.assertIsNotNone(python3, "REQUIRED_PYTHON3_MISSING")
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         (self.root / "sha256sum").symlink_to(sha256sum)
+        # The isolated PATH must include the interpreter used by the real CLI's
+        # /usr/bin/env shebang, or a pinned executable test can fail spuriously.
+        (self.root / "python3").symlink_to(python3)
         self.env = dict(os.environ)
         self.env["PATH"] = str(self.root)
         self.bash = bash
