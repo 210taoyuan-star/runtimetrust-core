@@ -39,8 +39,52 @@
     ]
   },
   "github_actions": {
-    "run_id": null,
-    "status": "AWAITING_RUN"
+    "run_id": 48039261191,
+    "tested_commit": "60351cf45144e52f64757f65f5fd81787e0fb130",
+    "status": "completed",
+    "engineering_matrix": "4/4 PASS",
+    "evidence_verification_matrix": "4/4 PASS",
+    "static_security": "FAIL",
+    "global_security_acceptance": "FAIL CLOSED",
+    "artifacts": [
+      {
+        "id": 16158400539,
+        "matrix": "3.13-47.0.0",
+        "sha256": "b8d7267194c65dafdadc3ef570d102ceee4c861e1c6eb2f2e4142d8f5ae9ea54",
+        "zip_integrity": "PASS",
+        "inner_log_hashes": "6/6 PASS",
+        "regression_tests": 569,
+        "hardened_kms_tests": 9
+      },
+      {
+        "id": 16158091602,
+        "matrix": "3.11-47.0.0",
+        "sha256": "d817bb1d620438949a1f713b4bb36eb0e04f2c2e5bf95f4c9e5d0bb5ff0d821d",
+        "zip_integrity": "PASS",
+        "inner_log_hashes": "6/6 PASS",
+        "regression_tests": 569,
+        "hardened_kms_tests": 9
+      },
+      {
+        "id": 16158021813,
+        "matrix": "3.11-46.0.4",
+        "sha256": "ed03cbf013355fa1e4e8668d212e0129d6724313269e626981f37c86e5785847",
+        "zip_integrity": "PASS",
+        "inner_log_hashes": "6/6 PASS",
+        "regression_tests": 569,
+        "hardened_kms_tests": 9
+      },
+      {
+        "id": 16157062905,
+        "matrix": "3.13-46.0.4",
+        "sha256": "11d80668bca35d8334b41f2c0cabe5857d25347f27fe77df7b4f093549009224",
+        "zip_integrity": "PASS",
+        "inner_log_hashes": "6/6 PASS",
+        "regression_tests": 569,
+        "hardened_kms_tests": 9
+      }
+    ],
+    "note": "Engineering matrix and evidence verifier passed. Static scan failed, so global acceptance correctly failed closed."
   },
   "limitations": [
     "Tests use generated test keys and a mock KMS binding; no bank KMS/HSM endpoint was contacted.",
