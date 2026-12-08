@@ -1,0 +1,82 @@
+{
+  "record_id": "P0-03-P0-04-RAW-ENGINEERING-EVIDENCE-2026-12-08",
+  "recorded_status": {
+    "P0_03": "RAW_ARTIFACTS_VERIFIED",
+    "P0_04": "KMS_HARDENING_CANDIDATE_ENGINEERING_PASS",
+    "repository_static_security": "FAIL",
+    "global_security_acceptance": "FAIL_CLOSED",
+    "production_release": "BLOCKED"
+  },
+  "P0_03": {
+    "source_commit": "6ea3a47441294538badc09604e62161009eccebc",
+    "workflow_run_id": 48037030361,
+    "artifacts": [
+      {
+        "id": 16157311097,
+        "matrix": "3.11-46.0.4",
+        "sha256": "28c9a531af7cff4b33392398d4d873d3644fa8043e1f2328fc569a0aab9fbf36"
+      },
+      {
+        "id": 16156072867,
+        "matrix": "3.11-47.0.0",
+        "sha256": "bd3b618feab14508ae22217ce46b326b097defc4cdb452049b4ca2a001525a53"
+      },
+      {
+        "id": 16156502349,
+        "matrix": "3.13-47.0.0",
+        "sha256": "6232b311843dafad0e2bcc0e05e45954d0837a34b4717e20acdb1e955bf3def0"
+      },
+      {
+        "id": 16157590085,
+        "matrix": "3.13-46.0.4",
+        "sha256": "70eaf62cf3c865948699738acea7d9ffa78aac0ae7e3dd5a15a10d0fd2be9b62"
+      }
+    ],
+    "checks": {
+      "downloaded_zip_sha256_matches_github": true,
+      "zip_integrity": "PASS",
+      "per_artifact_manifest_log_hashes": "6/6 PASS",
+      "regression_tests_per_artifact": 560,
+      "required_markers_per_regression_log": {
+        "GIT_REAL_PATH_HIJACK_DENIED": 1,
+        "GIT_REAL_UNTRUSTED_OWNER_DENIED": 1
+      },
+      "release_authorized": false
+    }
+  },
+  "P0_04": {
+    "implementation_commits": [
+      "feae4a49b3442f0be08dc2072bd4322a165f4d81",
+      "2d19c8a279a3eedebbddaa5361a6ca7b06d3dc5f",
+      "24ab37c90441f61cc33017228fd805e2544897ac"
+    ],
+    "source_commit": "b68c1d79273d58a5a2aa349a14d043e0ac230fc3",
+    "source_sha256": {
+      "frozen_original": "c7b50945d3051168193ae4da7183bdefa6e3ab1473566a0e21f1e6dae0d59314",
+      "hardened_copy": "8d14ba75d38a8bef1f38c9b13ea466b6f6fd491594fb0a8aa0a0826cb3fed029",
+      "acceptance_suite": "12baf559bca5bbedb4564d40b8ec2bdf96991ddfe1bcced0a8d1e98a45f48200",
+      "test_discovery_wrapper": "4909a92d43a2cf32935b627e3c8c0790c6ba7ffb379505236ac93cd4554ae2ef"
+    },
+    "actions_run_id": 48047809790,
+    "matrix_status": "4/4 PASS",
+    "regression_tests_per_matrix": 577,
+    "kms_controls_passed_per_matrix": 9,
+    "required_controls": [
+      "Python -O preserves fail-closed checks",
+      "missing KMS binding denied",
+      "missing preflight public-key reference denied",
+      "missing signing-result public-key reference denied",
+      "KMS failure does not fall back to configured local signing key",
+      "key rotation binds each receipt to the actual signing key",
+      "real Ed25519 positive and invalid-signature negative controls",
+      "payload tampering rejected against signed hash"
+    ],
+    "bank_kms_hsm_integration": "NOT_TESTED",
+    "production_kms_approval": "NOT_VERIFIED"
+  },
+  "boundary": [
+    "This record verifies engineering artifacts and a software KMS-binding acceptance fixture; it does not verify a real bank KMS/HSM.",
+    "The frozen receipt_signing.py source remains unchanged; hardening is in receipt_signing_hardened.py.",
+    "Static security remains FAIL and global security acceptance remains FAIL CLOSED."
+  ]
+}
