@@ -169,21 +169,31 @@ class HardenedSignerTests(unittest.TestCase):
             )
 
     def test_optimized_python_keeps_missing_state_refusals(self):
-        code = (
-            "import importlib.util,sys;"
-            "p=sys.argv[1];s=importlib.util.spec_from_file_location('h',p);"
-            "m=importlib.util.module_from_spec(s);sys.modules['h']=m;s.loader.exec_module(m);"
-            "try: m.Signer('kms')"
-            "except m.SigningError as e:"
-            " assert 'KMS_BINDING_NOT_CONFIGURED' in str(e);"
-            "else: raise SystemExit('missing binding accepted');"
-            "x=object.__new__(m.Signer);x._pub_ref=None;"
-            "try: x.public_key"
-            "except m.SigningError as e:"
-            " assert 'PUBLIC_KEY_REF_MISSING' in str(e);"
-            "else: raise SystemExit('missing public key ref accepted');"
-            "print('OPTIMIZED_FAIL_CLOSED_PASS')"
-        )
+        code = """
+import importlib.util, sys
+path = sys.argv[1]
+spec = importlib.util.spec_from_file_location("hardened", path)
+module = importlib.util.module_from_spec(spec)
+sys.modules["hardened"] = module
+spec.loader.exec_module(module)
+try:
+    module.Signer("kms")
+except module.SigningError as exc:
+    if "KMS_BINDING_NOT_CONFIGURED" not in str(exc):
+        raise SystemExit("wrong missing-binding refusal: " + str(exc))
+else:
+    raise SystemExit("missing binding accepted")
+instance = object.__new__(module.Signer)
+instance._pub_ref = None
+try:
+    instance.public_key
+except module.SigningError as exc:
+    if "PUBLIC_KEY_REF_MISSING" not in str(exc):
+        raise SystemExit("wrong missing-ref refusal: " + str(exc))
+else:
+    raise SystemExit("missing public key ref accepted")
+print("OPTIMIZED_FAIL_CLOSED_PASS")
+"""
         cp = subprocess.run(
             [sys.executable, "-O", "-c", code, str(MODULE_PATH)],
             capture_output=True, text=True, check=False,
