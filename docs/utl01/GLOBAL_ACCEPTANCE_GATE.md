@@ -1,0 +1,8 @@
+# GA-01 Global Acceptance Gate candidate
+
+Scope: engineering acceptance on the audit branch, not production authorization.
+All six existing engineering checks must execute; missing tools, insufficient test count, nonzero exit, missing markers, skip, unexpected success and timeout are rejected. Preserve raw merged stdout/stderr and SHA-256 for each check, even when a check fails. The second CI job downloads and checks the complete manifest and logs against the same commit/run/attempt/matrix. This is a separate job, not an independent third-party trust domain. No externally anchored signature or trusted timestamp is implied.
+
+The mandatory release registry is ZERO-EGRESS, CRYPTO, WITNESS, TSA, SUBSTRATE, AX-E07, GATEWAY, BANK-POC and RELEASE. Every domain is explicitly NOT_VERIFIED until trusted domain-specific validators are implemented and accepted. The release command deliberately exits nonzero. No caller-supplied PASS claims can authorize release. The engineering gate must not be used to approve production, replace actual verifier vectors or assert zero egress.
+
+Known limitations: CI checkout and dependencies use network; trusted runner and source assumed. Log checks are not semantic proof of arbitrary test output. Count floors do not establish exact test identity; next revision must pin an externally approved test registry and trusted toolchain. Hashes in a co-located manifest detect inconsistency, not malicious replacement of all files. Separate CI job is not external witness. Real release mediation, protected policy/branch rules, external signatures, artifact retention, resource bounds and independent offline evidence verification remain required.
