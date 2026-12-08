@@ -25,13 +25,13 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install 'cryptography==${{ matrix.crypto }}'
       - name: Mandatory engineering acceptance
-        run: python scripts/global_acceptance_gate.py run evidence
+        run: python scripts/global_acceptance_gate.py run "$RUNNER_TEMP/rrca-ga-evidence"
       - name: Preserve original acceptance output
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ga-evidence-${{ matrix.python }}-${{ matrix.crypto }}
-          path: evidence/
+          path: ${{ runner.temp }}/rrca-ga-evidence/
           if-no-files-found: error
           retention-days: 90
   verify:
@@ -53,9 +53,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ga-evidence-${{ matrix.python }}-${{ matrix.crypto }}
-          path: evidence
+          path: ${{ runner.temp }}/rrca-ga-evidence
       - name: Verify evidence completeness and digest
-        run: python3 scripts/global_acceptance_gate.py verify evidence
+        run: python3 scripts/global_acceptance_gate.py verify "$RUNNER_TEMP/rrca-ga-evidence"
   gate:
     needs: [engineering, verify]
     if: always()
