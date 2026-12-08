@@ -1,0 +1,101 @@
+name: RRCA Repository Static Security Audit
+on:
+  push:
+    branches: ['audit/global-acceptance-gate-v01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AUDIT_SHA: '123912513bd48f0c0e81c804273b7a35592c2502'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '123912513bd48f0c0e81c804273b7a35592c2502'
+          persist-credentials: false
+      - name: Verify exact audit target and install scanner
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AUDIT_SHA"
+          test -z "$(git status --porcelain)"
+          python3 -m venv "$RUNNER_TEMP/rrca-scan-venv"
+          "$RUNNER_TEMP/rrca-scan-venv/bin/python" -m pip install 'bandit==1.8.3'
+      - name: Preserve source snapshot
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/rrca-source-snapshot"
+          mkdir "$OUT"
+          git archive --format=zip --output="$OUT/source.zip" "$AUDIT_SHA"
+          git ls-tree -r -z --full-tree "$AUDIT_SHA" > "$OUT/git-tree.bin"
+          printf '%s\n' "$AUDIT_SHA" > "$OUT/commit.txt"
+          cd "$OUT"
+          sha256sum source.zip git-tree.bin commit.txt > SHA256SUMS
+      - name: Static Python security scan and coverage
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/rrca-static-audit"
+          mkdir "$OUT"
+          PY="$RUNNER_TEMP/rrca-scan-venv/bin/python"
+          "$PY" -m pip freeze > "$OUT/scanner-dependencies.txt"
+          "$PY" -m bandit --version > "$OUT/scanner-version.txt"
+          set +e
+          "$PY" -m bandit -r . -f json -o "$OUT/bandit.json" > "$OUT/bandit.log" 2>&1
+          CODE=$?
+          set -e
+          printf '%s\n' "$CODE" > "$OUT/bandit-exit.txt"
+          test "$CODE" = 0 || test "$CODE" = 1
+          "$PY" - "$OUT" <<'PYCODE'
+          import ast, hashlib, json, pathlib, subprocess, sys
+          import yaml
+          out=pathlib.Path(sys.argv[1])
+          names=subprocess.check_output(["git","ls-files","-z"]).split(b"\0")
+          rows=[]
+          for raw in names:
+              if not raw: continue
+              p=pathlib.Path(raw.decode("utf-8","surrogateescape"))
+              b=p.read_bytes()
+              row={"path":str(p),"sha256":hashlib.sha256(b).hexdigest(),"size":len(b),"check":"inventory_only"}
+              try:
+                  if p.suffix==".py":
+                      ast.parse(b, filename=str(p)); row["check"]="python_ast"
+                  elif p.suffix==".json":
+                      json.loads(b); row["check"]="json_parse"
+                  elif p.suffix in (".yml",".yaml"):
+                      yaml.load(b, Loader=yaml.BaseLoader); row["check"]="yaml_parse"
+              except Exception as e:
+                  row.update(check="parse_error",error=type(e).__name__)
+              rows.append(row)
+          report=json.loads((out/"bandit.json").read_text())
+          metrics=report.get("metrics",{})
+          scanned={str(pathlib.Path(k)) for k in metrics if k!="_totals"}
+          py={r["path"] for r in rows if r["path"].endswith(".py")}
+          missing=sorted(py-scanned)
+          data={"audit_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"run":__import__("os").environ["GITHUB_RUN_ID"],"tracked_count":len(rows),"python_count":len(py),"bandit_missing":missing,"bandit_errors":len(report.get("errors",[])),"findings":len(report.get("results",[])),"parse_errors":[r["path"] for r in rows if r["check"]=="parse_error"],"entries":rows,"release_authorized":False}
+          (out/"coverage.json").write_text(json.dumps(data,indent=2,sort_keys=True))
+          print("STATIC_SCAN_RESULT",json.dumps({k:v for k,v in data.items() if k!="entries"}))
+          if missing or data["bandit_errors"] or data["parse_errors"] or len(rows)!=295: sys.exit(1)
+          PYCODE
+      - name: Seal static scan output
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rrca-static-audit"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rrca-static-security-audit
+          path: ${{ runner.temp }}/rrca-static-audit/
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rrca-audited-source-snapshot
+          path: ${{ runner.temp }}/rrca-source-snapshot/
+          if-no-files-found: error
+          retention-days: 90
