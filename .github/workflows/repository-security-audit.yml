@@ -1,0 +1,39 @@
+name: RRCA Repository Inventory
+on:
+  push:
+    branches: ['audit/global-acceptance-gate-v01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Collect complete tracked Git object inventory
+        run: python3 engineering/repository_inventory.py collect "$RUNNER_TEMP/rrca-repo-inventory"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rrca-repository-inventory
+          path: ${{ runner.temp }}/rrca-repo-inventory/
+          if-no-files-found: error
+          retention-days: 90
+  verify:
+    needs: inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: rrca-repository-inventory
+          path: ${{ runner.temp }}/rrca-repo-inventory
+      - name: Recompute inventory from separate checkout
+        run: python3 engineering/repository_inventory.py verify "$RUNNER_TEMP/rrca-repo-inventory"
