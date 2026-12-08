@@ -7,6 +7,9 @@ on:
     paths:
       - 'demo_edition/**'
       - 'offline_demo/**'
+      - 'bin/rrca-verify'
+      - 'independent_verification/verify_receipts.py'
+      - 'independent_verification/verify_receipts_offline_v2.py'
       - 'safety_decision.py'
       - 'runtime_threshold_policy.py'
       - 'threshold_source.py'
@@ -52,7 +55,11 @@ jobs:
               assert any(n.endswith('/SHA256_MANIFEST.json') for n in names)
               assert any(n.endswith('/INSTALL_OFFLINE.command') for n in names)
               assert any(n.endswith('/RUN_OFFLINE.command') for n in names)
-              assert any(n.endswith('/app/demo_edition/runtime_demo.py') for n in names)
+              assert any(n.endswith('/app/demo_edition/runtime_demo_v2.py') for n in names)
+              verifier=next((n for n in names if n.endswith('/app/bin/rrca-verify')), None)
+              assert verifier, 'RRCA_VERIFY_MISSING_FROM_OFFLINE_BUNDLE'
+              mode=(z.getinfo(verifier).external_attr >> 16) & 0o777
+              assert mode & 0o111, oct(mode)
           print('OFFLINE_ARTIFACT_STRUCTURE PASS')
           PY
 
