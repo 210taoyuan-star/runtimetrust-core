@@ -8,9 +8,10 @@ import unittest
 
 SCRIPT=Path(__file__).resolve().parents[1]/"scripts"/"required_verifier_gate.sh"
 
-@unittest.skipUnless(shutil.which("bash") and shutil.which("sha256sum"),"Linux shell test")
 class RequiredVerifierGateTests(unittest.TestCase):
     def setUp(self):
+        self.assertTrue(shutil.which("bash"), "REQUIRED_BASH_MISSING")
+        self.assertTrue(shutil.which("sha256sum"), "REQUIRED_SHA256SUM_MISSING")
         d=tempfile.TemporaryDirectory();self.addCleanup(d.cleanup)
         self.root=Path(d.name)
         (self.root/"sha256sum").symlink_to(shutil.which("sha256sum"))
