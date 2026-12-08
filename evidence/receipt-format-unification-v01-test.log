@@ -1,0 +1,13 @@
+test_ecmascript_number_boundaries (tests.test_utl_rfc8785_canonical.RFC8785CanonicalizationTests.test_ecmascript_number_boundaries) ... ok
+test_rejects_non_jcs_values (tests.test_utl_rfc8785_canonical.RFC8785CanonicalizationTests.test_rejects_non_jcs_values) ... ok
+test_utf16_key_order_and_compact_utf8 (tests.test_utl_rfc8785_canonical.RFC8785CanonicalizationTests.test_utf16_key_order_and_compact_utf8) ... ok
+test_v2_accepts_valid_real_signature_and_anchor (tests.test_offline_verifier_v2.OfflineVerifierV2Tests.test_v2_accepts_valid_real_signature_and_anchor) ... ok
+test_v2_contains_no_assert_based_security_checks (tests.test_offline_verifier_v2.OfflineVerifierV2Tests.test_v2_contains_no_assert_based_security_checks) ... ok
+test_v2_refuses_signature_for_different_key (tests.test_offline_verifier_v2.OfflineVerifierV2Tests.test_v2_refuses_signature_for_different_key) ... ok
+test_v2_reports_missing_external_anchor (tests.test_offline_verifier_v2.OfflineVerifierV2Tests.test_v2_reports_missing_external_anchor) ... ok
+test_v2_reports_record_tampering (tests.test_offline_verifier_v2.OfflineVerifierV2Tests.test_v2_reports_record_tampering) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.014s
+
+OK
