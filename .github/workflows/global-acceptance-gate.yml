@@ -1,4 +1,4 @@
-name: Global Acceptance Gate candidate
+name: Engineering Acceptance and GSA Closure
 on:
   push:
     branches: ['audit/global-acceptance-gate-v01']
@@ -56,7 +56,7 @@ jobs:
           path: ${{ runner.temp }}/rrca-ga-evidence
       - name: Verify evidence completeness and digest
         run: python3 scripts/global_acceptance_gate.py verify "$RUNNER_TEMP/rrca-ga-evidence"
-  gate:
+  engineering_gate:
     needs: [engineering, verify]
     if: always()
     runs-on: ubuntu-latest
@@ -70,3 +70,20 @@ jobs:
           test "$VERIFY" = success
           echo ENGINEERING_ACCEPTANCE_ONLY
           echo RELEASE_BLOCKED
+
+  global_security_acceptance:
+    needs: [engineering, verify, engineering_gate]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject incomplete mandatory global assurance
+        env:
+          ENGINEERING: ${{ needs.engineering.result }}
+          VERIFY: ${{ needs.verify.result }}
+          ENGINEERING_GATE: ${{ needs.engineering_gate.result }}
+        run: |
+          set -euo pipefail
+          printf 'Engineering=%s Verify=%s EngineeringGate=%s\n' "$ENGINEERING" "$VERIFY" "$ENGINEERING_GATE"
+          echo 'GSA_NOT_ESTABLISHED: mandatory independent domain validators not integrated'
+          echo 'RELEASE_BLOCKED'
+          exit 1
