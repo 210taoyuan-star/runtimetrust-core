@@ -1,0 +1,65 @@
+{
+  "evidence_id": "RRCA_PRIVATE_ENGINE_DISCOVERY_2026-12-09",
+  "review_scope": "Authorized GitHub repositories visible to connected account; read-only discovery",
+  "examined": {
+    "210taoyuan-star/runtimetrust-core": {
+      "visibility": "private",
+      "checked_ref": "audit/global-acceptance-gate-v01",
+      "checked_ref_head": "6d6afe1df9900666f4dfc27dc395750a02a324a4",
+      "checked_path": "rrca_core/gateway.py",
+      "result": "404_NOT_FOUND"
+    },
+    "210taoyuan-star/rrca-redteam-challenge": {
+      "visibility": "private",
+      "repository_size": 0,
+      "result": "No existing engine adapter/source available"
+    },
+    "210taoyuan-star/runtimetrust-core-test": {
+      "visibility": "private",
+      "repository_size": 0,
+      "result": "No existing test harness source available"
+    },
+    "210taoyuan-star/rrca-clean-room-poc-": {
+      "visibility": "private",
+      "repository_size": 193,
+      "branch_search": [
+        "main",
+        "fix/formal-clean-room-gates-v1",
+        "copilot/fix-failing-github-actions-job-verify"
+      ],
+      "code_search_queries": [
+        "RrcaGateway",
+        "ActionRequest",
+        "rrca_core.gateway",
+        "SFA decision"
+      ],
+      "result": "No matching gateway or action-request implementation found; README describes a clean-room evidence PoC"
+    },
+    "210taoyuan-star/runtime-trust-medical-ai-governance": {
+      "visibility": "private",
+      "candidate_files": [
+        "server.py",
+        "gatekeeper_service_integrated.py",
+        "evidence_service.py",
+        "hardware_control_service.py"
+      ],
+      "result": "Executable hospital/AMR governance prototype with ALLOW/REVIEW/HOLD and HMAC evidence; domain/API differs and is not the required bank S/F/A RRCA core"
+    },
+    "210taoyuan-star/Runtimetrustmedical": {
+      "visibility": "private",
+      "default_branch": "main",
+      "result": "No rrca_core/gateway.py or matching source paths found; code search had no gateway/action-request/SFA matches"
+    }
+  },
+  "conclusion": {
+    "compatible_private_bank_rrca_gateway": "NOT_FOUND",
+    "complete_redteam_engine_integration": "BLOCKED",
+    "synthetic_judge": "MUST_NOT_BE_TREATED_AS_EVIDENCE",
+    "next_required_input": "Provision the actual private core package/repository, immutable artifact location, and independently approved SHA-256 pin"
+  },
+  "acceptance": {
+    "global_security": "FAIL_CLOSED",
+    "static_security": "FAIL",
+    "release": "BLOCKED"
+  }
+}
