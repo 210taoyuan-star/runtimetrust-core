@@ -1,0 +1,82 @@
+{
+  "record_id": "P0-05-V2-OFFLINE-VERIFIER-ENTRY-MIGRATION-2026-12-08",
+  "formal_status": "ENGINEERING_ACCEPTANCE_PASS_STATIC_SECURITY_FAIL",
+  "repository": "210taoyuan-star/runtimetrust-core",
+  "branch": "audit/global-acceptance-gate-v01",
+  "tested_commit": "e8f987eef747c0a84f598622d1d6a7b11ce13c71",
+  "entry_migration": {
+    "frozen_v1_runtime": {
+      "path": "demo_edition/runtime_demo.py",
+      "status": "RESTORED_AND_UNMODIFIED",
+      "preservation_check": "PASS"
+    },
+    "frozen_v1_verifier": {
+      "path": "independent_verification/verify_receipts_offline.py",
+      "status": "UNCHANGED"
+    },
+    "v2_runtime": "demo_edition/runtime_demo_v2.py imports independent_verification.verify_receipts_offline_v2",
+    "offline_bundle": {
+      "builder": "offline_demo/build_offline_bundle.py",
+      "runtime": "demo_edition/runtime_demo_v2.py",
+      "acceptance_runner": "demo_edition/test_demo_v2.py",
+      "verifier": "independent_verification/verify_receipts_offline_v2.py"
+    }
+  },
+  "local_verification": {
+    "python_compile": "PASS",
+    "offline_verifier_tests": "5/5 PASS",
+    "v2_demo_acceptance": "10/10 PASS",
+    "python_regression": "PASS"
+  },
+  "github_actions": {
+    "run_id": 48040706916,
+    "tested_commit": "e8f987eef747c0a84f598622d1d6a7b11ce13c71",
+    "engineering_matrix": "4/4 PASS",
+    "evidence_verification_matrix": "4/4 PASS",
+    "static_security": "FAIL",
+    "global_security_acceptance": "FAIL CLOSED",
+    "regression_tests_per_matrix": 574,
+    "new_v2_verifier_tests_per_matrix": 5,
+    "original_artifacts": [
+      {
+        "artifact_id": 16159475375,
+        "matrix": "3.11-46.0.4",
+        "sha256": "67a6ccae5d5c4273a22691418b5d32adcf4084d054364e057e848b5e49b51c96",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      },
+      {
+        "artifact_id": 16159235185,
+        "matrix": "3.13-46.0.4",
+        "sha256": "2329a00158b27c2ab91d0a25985e8095bbc522265d5a8cb9f4cdd46b3d27dfb8",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      },
+      {
+        "artifact_id": 16157727767,
+        "matrix": "3.11-47.0.0",
+        "sha256": "d8a3b0b9cc2ccbd5ad8dc196d5cbd9ae664c37191e38884fad982d8559931cd6",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      },
+      {
+        "artifact_id": 16157458318,
+        "matrix": "3.13-47.0.0",
+        "sha256": "708bdd24a1df2e4168a635be86dff75adb2975e60ee41690ea5b16462d89f478",
+        "zip_integrity": "PASS",
+        "inner_logs": "6/6 PASS"
+      }
+    ]
+  },
+  "development_correction": {
+    "intermediate_run_id": 48040271744,
+    "result": "FAIL",
+    "reason": "The first migration edited the frozen demo runtime path and failed the existing baseline byte-integrity control.",
+    "resolution": "Restored the frozen v1 file and moved the v2 entry to new runtime, runner, and bundle paths; final engineering matrix passed."
+  },
+  "limitations": [
+    "No bank KMS/HSM endpoint or external witness was contacted.",
+    "P0-05 verifies engineering entry migration only; production release remains blocked.",
+    "REPOSITORY_STATIC_SECURITY remains FAIL and GLOBAL_SECURITY_ACCEPTANCE remains FAIL CLOSED."
+  ]
+}
