@@ -13,8 +13,8 @@ class ReferenceMonitorTests(unittest.TestCase):
         super().setUpClass()
         if not hasattr(socket, "AF_UNIX"):
             raise RuntimeError("REQUIRED_UNIX_SOCKETS_UNAVAILABLE")
-    @classmethod
-    def setUpClass(cls):fixtures.RiskBudgetTests.setUpClass()
+        fixtures.RiskBudgetTests.setUpClass()
+
     def setUp(self):
         self.f=fixtures.RiskBudgetTests()
         self.f.setUp()
