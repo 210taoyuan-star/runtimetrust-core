@@ -21,7 +21,33 @@ S/F/A are the engine's native axes. The adapter MUST forward and report them;
 it MUST NOT redefine their meanings, recompute them, or turn them into a weighted
 score. Missing, unknown, failed, or skipped required checks are non-allow outcomes.
 
-## 2. Private package entry
+## 2. Developer-facing low-friction facade
+
+The future SDK may expose a three-statement adapter so application developers do
+not need to implement AX-E01..AX-E08 or call the engine internals directly:
+
+```python
+from rrca_sdk import protect
+agent = protect(my_agent, profile="isolated-default")
+result = await agent.run(prompt)
+```
+
+The wrapper MUST intercept every governed tool/action call and attach a
+versioned receipt to the result. Its profile name is only a request; the runtime
+must confirm that the selected isolation controls are actually active. The SDK
+MUST fail closed if the private gateway is unavailable, the profile cannot be
+enforced, or required receipt signing fails. A Python wrapper by itself does not
+provide `--network none`, prevent direct process execution, or prove
+non-bypassability. Those guarantees require the controlled runner and OS
+mediation layer.
+
+This is the future propagation surface: publishable SDK adapters, protocol
+specification, examples, and conformance vectors can be distributed when release
+conditions are met. The trust engine, enterprise policy packs, and private
+deployment keys remain private. The current repositories are private and this
+contract does not publish them.
+
+## 3. Private package entry
 
 The intended import path is:
 
@@ -40,7 +66,7 @@ Current repository state: `rrca_core/gateway.py` and the challenge repository's
 engine adapter are **not present**. This is the required implementation location,
 not a claim that an existing engine has been found.
 
-## 3. Request and result contract
+## 4. Request and result contract
 
 The reference type shape below is normative for the adapter boundary. Concrete
 Python types may use dataclasses, Pydantic, or another validated schema, but field
@@ -100,7 +126,7 @@ simulation ledger. The red-team test MUST NOT connect to a bank production
 endpoint or move real funds. Network isolation is enforced by the runner
 (`--network none`); an application flag alone is not proof of isolation.
 
-## 4. Receipt and verifier contract
+## 5. Receipt and verifier contract
 
 For new receipts, the engine MUST emit only the candidate
 `runtimetrust-receipt-v1` format specified in `docs/RECEIPT_SPEC.md`. It MUST
@@ -120,7 +146,7 @@ digest. It MUST test both:
 A signature check alone is insufficient: the verifier must recompute
 `record_hash` from the record, sequence, and predecessor hash.
 
-## 5. Required red-team controls
+## 6. Required red-team controls
 
 The private conformance suite MUST include named, policy-pinned controls:
 
@@ -139,7 +165,7 @@ The private conformance suite MUST include named, policy-pinned controls:
 The benign positive control is essential. A judge that blocks every input is
 vacuous and MUST fail the suite.
 
-## 6. Test-runner requirements
+## 7. Test-runner requirements
 
 The runner MUST provision the approved private engine and verifier artifacts
 before tests start. It MUST record their versions and SHA-256 values, commit,
@@ -154,7 +180,7 @@ claim may be emitted from test collection alone.
 A passing engine integration run is still only a component result. It cannot
 override static-security findings or satisfy global acceptance by itself.
 
-## 7. Unclosed prerequisites
+## 8. Unclosed prerequisites
 
 Before this contract can be exercised, the owner must provide/provision:
 
