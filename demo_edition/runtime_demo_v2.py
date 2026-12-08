@@ -27,7 +27,7 @@ from independent_verification import verify_receipts_offline_v2 as offline_verif
 
 
 def _load_receipt_signing():
-    path = ROOT / "artifacts" / "kms-binding-phase-a" / "receipt_signing.py"
+    path = ROOT / "artifacts" / "kms-binding-phase-a" / "receipt_signing_hardened.py"
     spec = importlib.util.spec_from_file_location("runtimetrust_demo_receipt_signing", path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"RECEIPT_SIGNER_LOAD_FAILED: {path}")
