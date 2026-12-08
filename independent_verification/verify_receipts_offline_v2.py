@@ -24,8 +24,85 @@ FINDING_CODES = (
 
 
 def canonical(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False).encode("utf-8")
+    """Serialize the RRCA profile using RFC 8785-compatible JSON bytes.
+
+    The old implementation delegated float formatting and key ordering to
+    Python's JSON encoder. Those choices are not JCS: exponent spelling and
+    object-key ordering can differ across runtimes. This serializer emits
+    ECMAScript-compatible shortest round-trip binary64 numbers and sorts keys
+    by UTF-16 code units, as required by JCS.
+    """
+    def quote(value: str) -> str:
+        if any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
+            raise ValueError("JCS_INVALID_UNICODE_SURROGATE")
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    def number(value: float) -> str:
+        import math
+        if not math.isfinite(value):
+            raise ValueError("JCS_NONFINITE_NUMBER")
+        if value == 0:
+            return "0"
+        negative = value < 0
+        source = repr(abs(value)).lower()
+        if "e" in source:
+            mantissa, exponent_text = source.split("e", 1)
+            exponent = int(exponent_text)
+        else:
+            mantissa, exponent = source, 0
+        if "." in mantissa:
+            whole, fraction = mantissa.split(".", 1)
+        else:
+            whole, fraction = mantissa, ""
+        digits = whole + fraction
+        decimal_position = len(whole) + exponent
+        while len(digits) > 1 and digits.startswith("0"):
+            digits = digits[1:]
+            decimal_position -= 1
+        digits = digits.rstrip("0") or "0"
+        if -6 < decimal_position <= 21:
+            if decimal_position <= 0:
+                rendered = "0." + "0" * (-decimal_position) + digits
+            elif decimal_position >= len(digits):
+                rendered = digits + "0" * (decimal_position - len(digits))
+            else:
+                rendered = (digits[:decimal_position] + "." +
+                            digits[decimal_position:])
+        else:
+            rendered = digits[0]
+            if len(digits) > 1:
+                rendered += "." + digits[1:]
+            scientific_exponent = decimal_position - 1
+            rendered += "e" + ("+" if scientific_exponent >= 0 else "")
+            rendered += str(scientific_exponent)
+        return ("-" if negative else "") + rendered
+
+    def emit(value: Any) -> str:
+        if value is None:
+            return "null"
+        if value is True:
+            return "true"
+        if value is False:
+            return "false"
+        if isinstance(value, str):
+            return quote(value)
+        if isinstance(value, int):
+            if abs(value) > 9007199254740991:
+                raise ValueError("JCS_UNSAFE_INTEGER")
+            return str(value)
+        if isinstance(value, float):
+            return number(value)
+        if isinstance(value, list):
+            return "[" + ",".join(emit(item) for item in value) + "]"
+        if isinstance(value, Mapping):
+            if any(not isinstance(key, str) for key in value):
+                raise ValueError("JCS_OBJECT_KEY_NOT_STRING")
+            keys = sorted(value, key=lambda key: key.encode("utf-16be"))
+            return "{" + ",".join(
+                quote(key) + ":" + emit(value[key]) for key in keys) + "}"
+        raise ValueError(f"JCS_UNSUPPORTED_TYPE:{type(value).__name__}")
+
+    return emit(obj).encode("utf-8")
 
 
 def record_hash(record: Mapping[str, Any], seq: int, prev_hash: str) -> str:
