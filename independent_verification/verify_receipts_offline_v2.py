@@ -16,7 +16,7 @@ SPEC_VERSION = "runtimetrust-receipt-v1"
 ALGORITHMS = ("Ed25519", "ECDSA-P256-SHA256")
 SIGNED_OVER = "record_hash"
 FINDING_CODES = (
-    "SPEC_UNKNOWN", "ALGORITHM_UNKNOWN", "SIGNED_OVER_UNSUPPORTED",
+    "SPEC_UNKNOWN", "RECEIPT_SHAPE_INVALID", "ALGORITHM_UNKNOWN", "SIGNED_OVER_UNSUPPORTED",
     "KEY_ID_MISMATCH", "SIGNATURE_INVALID", "RECORD_HASH_MISMATCH",
     "CHAIN_BROKEN", "SEQUENCE_GAP", "SEQUENCE_REORDERED", "ANCHOR_MISSING",
     "ANCHOR_MISMATCH", "ANCHOR_WINDOW_UNBOUNDED",
@@ -157,7 +157,10 @@ def _verify_signature(entry, pub, findings):
     seq = entry.get("seq")
     sig = entry.get("signature")
     if not isinstance(sig, Mapping):
-        findings.append(_f("SIGNATURE_INVALID", seq, "signature object missing"))
+        findings.append(_f("RECEIPT_SHAPE_INVALID", seq, "signature object missing"))
+        return
+    if set(sig) != {"algorithm", "key_id", "signed_over", "value"}:
+        findings.append(_f("RECEIPT_SHAPE_INVALID", seq, "signature fields differ from v1 schema"))
         return
     alg = sig.get("algorithm")
     if alg not in ALGORITHMS:
@@ -194,18 +197,13 @@ def _verify_signature(entry, pub, findings):
 
 
 def _anchor_hash(anchor):
-    for k in ("record_hash", "chain_head", "head_hash", "hash"):
-        if isinstance(anchor.get(k), str) and anchor.get(k):
-            return anchor[k]
-    return None
+    value = anchor.get("record_hash")
+    return value if isinstance(value, str) else None
 
 
 def _anchor_seq(anchor):
-    for k in ("seq", "record_seq", "head_seq"):
-        v = anchor.get(k)
-        if isinstance(v, int) and not isinstance(v, bool):
-            return v
-    return None
+    value = anchor.get("seq")
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
@@ -221,14 +219,20 @@ def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
             findings.append(_f(
                 "RECORD_HASH_MISMATCH", index, "entry is not a mapping"))
             continue
+        if set(entry) != {"spec", "seq", "prev_hash", "record", "record_hash", "signature"}:
+            findings.append(_f(
+                "RECEIPT_SHAPE_INVALID", index,
+                "entry fields differ from the runtimetrust-receipt-v1 schema"))
+            continue
         seq = entry.get("seq")
         spec_ok = entry.get("spec") == SPEC_VERSION
         if not spec_ok:
             findings.append(_f(
                 "SPEC_UNKNOWN", seq, f"spec={entry.get('spec')!r}"))
 
-        if isinstance(seq, bool) or not isinstance(seq, int):
-            findings.append(_f("SEQUENCE_GAP", seq, "seq is not an integer"))
+        if (isinstance(seq, bool) or not isinstance(seq, int)
+                or seq < 0 or seq > 9007199254740991):
+            findings.append(_f("SEQUENCE_GAP", seq, "seq is outside the safe non-negative integer range"))
         elif previous_seq is None:
             if seq != 0:
                 findings.append(_f(
@@ -293,8 +297,13 @@ def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
                 continue
             ah, aseq = _anchor_hash(a), _anchor_seq(a)
             actual_seq = by_hash.get(ah)
-            if ah is None or actual_seq is None or (
-                    aseq is not None and aseq != actual_seq):
+            valid_hash = (
+                isinstance(ah, str) and len(ah) == 64
+                and all(ch in "0123456789abcdef" for ch in ah)
+            )
+            if (set(a) != {"seq", "record_hash"} or not valid_hash
+                    or aseq is None or aseq < 0 or actual_seq is None
+                    or aseq != actual_seq):
                 findings.append(_f(
                     "ANCHOR_MISMATCH", aseq,
                     f"anchor hash={str(ah)[:16]} not at declared chain position"))
