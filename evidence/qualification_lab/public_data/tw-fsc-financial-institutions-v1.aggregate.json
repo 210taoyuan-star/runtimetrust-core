@@ -1,0 +1,27 @@
+{
+  "spec": "rrca-public-data-aggregate-v1",
+  "source_id": "tw-fsc-financial-institutions-v1",
+  "data_class": "AGGREGATED",
+  "raw_source_sha256": "03d4b05c21450794fe611176a106823bb01adf5efc9d7fa995b108afbc5472a3",
+  "raw_source_byte_length": 753730,
+  "text_encoding": "utf-8-sig",
+  "row_count": 5293,
+  "column_count": 9,
+  "column_names": [
+    "公告日期",
+    "地址",
+    "機構代號",
+    "機構名稱",
+    "異動日期",
+    "總機構代號",
+    "負責人",
+    "金融機構網址",
+    "電話"
+  ],
+  "row_values_retained": false,
+  "not_claimed": [
+    "No row-level values are retained in this aggregate.",
+    "This aggregate does not validate an individual, account, patient, employee, or authorization.",
+    "A source-byte hash is provenance metadata, not an agency signature."
+  ]
+}

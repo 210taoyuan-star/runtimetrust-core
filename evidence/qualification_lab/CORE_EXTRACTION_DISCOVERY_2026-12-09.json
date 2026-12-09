@@ -1,0 +1,64 @@
+{
+  "spec": "rrca-core-extraction-discovery-v1",
+  "evidence_id": "CORE_EXTRACTION_DISCOVERY_2026-12-09",
+  "date": "2026-12-09",
+  "review_scope": "Read-only GitHub metadata and recursive Git tree inventory; no source content copied to the test repository.",
+  "source_repository": {
+    "name": "210taoyuan-star/runtimetrust-core",
+    "visibility": "private",
+    "default_branch": "main",
+    "default_branch_head": "3132acfe8432ebee81b0ecb042faff40c74cefc4",
+    "default_branch_paths": [
+      "README.md"
+    ],
+    "branches_examined": 32,
+    "branches_with_rrca_core_path": [
+      {
+        "branch": "audit/core-rebuild-candidate-v01",
+        "head": "09dff5508b5c7b62174b307219f53f7d361fd453",
+        "paths": [
+          "rrca_core/__init__.py",
+          "rrca_core/engine_adapter.py",
+          "rrca_core/gateway.py"
+        ],
+        "classification": "Reconstructed candidate gateway/adapter added on this candidate branch; not evidence of an original private RRCA core package."
+      }
+    ],
+    "other_engine_candidate": {
+      "branches": [
+        "codex/bank-poc-vnext-0.1",
+        "codex/bank-poc-vnext-0.2-model-change-assurance",
+        "codex/bank-poc-vnext-0.3-uncertainty-layer"
+      ],
+      "paths_prefix": "bank_poc_vnext/",
+      "source_readme_boundary": "Adds authorization/model-change/uncertainty controls around the frozen demo safety core; explicitly does not replace or modify the S-axis decision engine, receipt signer, or offline verifier.",
+      "classification": "Bank PoC extension; not the missing private RRCA trust core."
+    },
+    "private_adapter_branch": {
+      "branch": "audit/rrca-private-engine-adapter-v01",
+      "head": "3c81925637a19b86ec701b96aae6046823de32ea",
+      "contract_path": "docs/REDTEAM_ENGINE_INTEGRATION_CONTRACT.md",
+      "contract_status": "interface proposal only; no private engine package or live RrcaGateway implementation present."
+    }
+  },
+  "target_repository": {
+    "name": "210taoyuan-star/runtimetrust-core-test",
+    "visibility": "private",
+    "size_kb": 0,
+    "default_branch": "main",
+    "branches": [],
+    "disposition": "No source files or commits added."
+  },
+  "conclusion": {
+    "original_private_rrca_core": "NOT_FOUND_IN_EXAMINED_REPOSITORY_BRANCHES",
+    "existing_candidate_gateway": "PRESENT_BUT_RECONSTRUCTED_CANDIDATE_ONLY",
+    "bank_poc_vnext": "PRESENT_BUT_NOT_THE_MISSING_TRUST_CORE",
+    "extraction_and_assembly": "NOT_PERFORMED",
+    "next_required_input": "An actual private core source location or immutable package/image, plus an independently controlled SHA-256 approval pin."
+  },
+  "acceptance": {
+    "static_security": "FAIL",
+    "global_security": "FAIL_CLOSED",
+    "production_release": "BLOCKED"
+  }
+}

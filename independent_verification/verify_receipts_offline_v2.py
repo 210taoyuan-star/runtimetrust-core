@@ -16,7 +16,7 @@ SPEC_VERSION = "runtimetrust-receipt-v1"
 ALGORITHMS = ("Ed25519", "ECDSA-P256-SHA256")
 SIGNED_OVER = "record_hash"
 FINDING_CODES = (
-    "SPEC_UNKNOWN", "ALGORITHM_UNKNOWN", "SIGNED_OVER_UNSUPPORTED",
+    "SPEC_UNKNOWN", "RECEIPT_SHAPE_INVALID", "ALGORITHM_UNKNOWN", "SIGNED_OVER_UNSUPPORTED",
     "KEY_ID_MISMATCH", "SIGNATURE_INVALID", "RECORD_HASH_MISMATCH",
     "CHAIN_BROKEN", "SEQUENCE_GAP", "SEQUENCE_REORDERED", "ANCHOR_MISSING",
     "ANCHOR_MISMATCH", "ANCHOR_WINDOW_UNBOUNDED",
@@ -24,9 +24,86 @@ FINDING_CODES = (
 
 
 def canonical(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False).encode("utf-8")
+    """Serialize the supported JSON subset using RFC 8785-compatible rules.
 
+    This candidate implementation emits compact UTF-8 JSON, sorts object keys
+    by UTF-16 code units, rejects invalid scalar values and non-finite numbers,
+    and formats binary64 numbers with ECMAScript exponent thresholds.
+    """
+    def quote(value: str) -> str:
+        if any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
+            raise ValueError("JCS_INVALID_UNICODE_SURROGATE")
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    def number(value: float) -> str:
+        import math
+        if not math.isfinite(value):
+            raise ValueError("JCS_NONFINITE_NUMBER")
+        if value == 0:
+            return "0"
+        negative = value < 0
+        src = repr(abs(value)).lower()
+        if "e" in src:
+            mantissa, exponent_text = src.split("e", 1)
+            exponent = int(exponent_text)
+        else:
+            mantissa, exponent = src, 0
+        if "." in mantissa:
+            whole, fraction = mantissa.split(".", 1)
+        else:
+            whole, fraction = mantissa, ""
+        digits = whole + fraction
+        decimal_position = len(whole) + exponent
+        while len(digits) > 1 and digits.startswith("0"):
+            digits = digits[1:]
+            decimal_position -= 1
+        digits = digits.rstrip("0") or "0"
+        if -6 < decimal_position <= 21:
+            if decimal_position <= 0:
+                rendered = "0." + "0" * (-decimal_position) + digits
+            elif decimal_position >= len(digits):
+                rendered = digits + "0" * (decimal_position - len(digits))
+            else:
+                rendered = digits[:decimal_position] + "." + digits[decimal_position:]
+        else:
+            rendered = digits[0]
+            if len(digits) > 1:
+                rendered += "." + digits[1:]
+            scientific_exponent = decimal_position - 1
+            rendered += "e" + ("+" if scientific_exponent >= 0 else "")
+            rendered += str(scientific_exponent)
+        return ("-" if negative else "") + rendered
+
+    def emit(value: Any) -> str:
+        if value is None:
+            return "null"
+        if value is True:
+            return "true"
+        if value is False:
+            return "false"
+        if isinstance(value, str):
+            return quote(value)
+        if isinstance(value, int):
+            if abs(value) <= 9007199254740991:
+                return str(value)
+            try:
+                binary64 = float(value)
+            except OverflowError as exc:
+                raise ValueError("JCS_NUMBER_OUT_OF_RANGE") from exc
+            return number(binary64)
+        if isinstance(value, float):
+            return number(value)
+        if isinstance(value, list):
+            return "[" + ",".join(emit(item) for item in value) + "]"
+        if isinstance(value, Mapping):
+            if any(not isinstance(key, str) for key in value):
+                raise ValueError("JCS_OBJECT_KEY_NOT_STRING")
+            keys = sorted(value, key=lambda key: key.encode("utf-16be"))
+            return "{" + ",".join(
+                quote(key) + ":" + emit(value[key]) for key in keys) + "}"
+        raise ValueError("JCS_UNSUPPORTED_TYPE:" + type(value).__name__)
+
+    return emit(obj).encode("utf-8")
 
 def record_hash(record: Mapping[str, Any], seq: int, prev_hash: str) -> str:
     return hashlib.sha256(canonical(
@@ -84,7 +161,10 @@ def _verify_signature(entry, pub, findings):
     seq = entry.get("seq")
     sig = entry.get("signature")
     if not isinstance(sig, Mapping):
-        findings.append(_f("SIGNATURE_INVALID", seq, "signature object missing"))
+        findings.append(_f("RECEIPT_SHAPE_INVALID", seq, "signature object missing"))
+        return
+    if set(sig) != {"algorithm", "key_id", "signed_over", "value"}:
+        findings.append(_f("RECEIPT_SHAPE_INVALID", seq, "signature fields differ from v1 schema"))
         return
     alg = sig.get("algorithm")
     if alg not in ALGORITHMS:
@@ -106,7 +186,12 @@ def _verify_signature(entry, pub, findings):
             f"signature algorithm {alg} != public key {pub.algorithm}"))
         return
     try:
-        raw = base64.b64decode(str(sig.get("value")).encode("ascii"), validate=True)
+        encoded = sig.get("value")
+        if not isinstance(encoded, str):
+            raise ValueError("SIGNATURE_VALUE_NOT_STRING")
+        raw = base64.b64decode(encoded.encode("ascii"), validate=True)
+        if base64.b64encode(raw).decode("ascii") != encoded:
+            raise ValueError("SIGNATURE_BASE64_NOT_CANONICAL")
         msg = str(entry.get("record_hash")).encode("ascii")
         if alg == "Ed25519":
             if not isinstance(pub.key, ed25519.Ed25519PublicKey):
@@ -121,18 +206,13 @@ def _verify_signature(entry, pub, findings):
 
 
 def _anchor_hash(anchor):
-    for k in ("record_hash", "chain_head", "head_hash", "hash"):
-        if isinstance(anchor.get(k), str) and anchor.get(k):
-            return anchor[k]
-    return None
+    value = anchor.get("record_hash")
+    return value if isinstance(value, str) else None
 
 
 def _anchor_seq(anchor):
-    for k in ("seq", "record_seq", "head_seq"):
-        v = anchor.get(k)
-        if isinstance(v, int) and not isinstance(v, bool):
-            return v
-    return None
+    value = anchor.get("seq")
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
@@ -148,14 +228,20 @@ def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
             findings.append(_f(
                 "RECORD_HASH_MISMATCH", index, "entry is not a mapping"))
             continue
+        if set(entry) != {"spec", "seq", "prev_hash", "record", "record_hash", "signature"}:
+            findings.append(_f(
+                "RECEIPT_SHAPE_INVALID", index,
+                "entry fields differ from the runtimetrust-receipt-v1 schema"))
+            continue
         seq = entry.get("seq")
         spec_ok = entry.get("spec") == SPEC_VERSION
         if not spec_ok:
             findings.append(_f(
                 "SPEC_UNKNOWN", seq, f"spec={entry.get('spec')!r}"))
 
-        if isinstance(seq, bool) or not isinstance(seq, int):
-            findings.append(_f("SEQUENCE_GAP", seq, "seq is not an integer"))
+        if (isinstance(seq, bool) or not isinstance(seq, int)
+                or seq < 0 or seq > 9007199254740991):
+            findings.append(_f("SEQUENCE_GAP", seq, "seq is outside the safe non-negative integer range"))
         elif previous_seq is None:
             if seq != 0:
                 findings.append(_f(
@@ -170,9 +256,9 @@ def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
 
         prev_hash = entry.get("prev_hash")
         if index == 0:
-            if prev_hash not in ("", None):
+            if prev_hash != "":
                 findings.append(_f(
-                    "CHAIN_BROKEN", seq, "first prev_hash must be empty"))
+                    "CHAIN_BROKEN", seq, "first prev_hash must be empty string"))
         elif prev_hash != previous_hash:
             findings.append(_f(
                 "CHAIN_BROKEN", seq,
@@ -220,8 +306,13 @@ def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
                 continue
             ah, aseq = _anchor_hash(a), _anchor_seq(a)
             actual_seq = by_hash.get(ah)
-            if ah is None or actual_seq is None or (
-                    aseq is not None and aseq != actual_seq):
+            valid_hash = (
+                isinstance(ah, str) and len(ah) == 64
+                and all(ch in "0123456789abcdef" for ch in ah)
+            )
+            if (set(a) != {"seq", "record_hash"} or not valid_hash
+                    or aseq is None or aseq < 0 or actual_seq is None
+                    or aseq != actual_seq):
                 findings.append(_f(
                     "ANCHOR_MISMATCH", aseq,
                     f"anchor hash={str(ah)[:16]} not at declared chain position"))

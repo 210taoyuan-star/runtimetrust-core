@@ -1,0 +1,31 @@
+{
+  "spec": "rrca-public-data-snapshot-provenance-v1",
+  "status": "FETCHED_AND_AGGREGATED_PUBLIC_REFERENCE",
+  "source_id": "tw-fsc-financial-institutions-v1",
+  "agency": "Financial Supervisory Commission, Taiwan",
+  "dataset_id": "6041",
+  "resource_id": null,
+  "source_url": "https://stat.fsc.gov.tw/api/v1/public/datasets/6041/export",
+  "final_url": "https://stat.fsc.gov.tw/api/v1/public/datasets/6041/export",
+  "license": "Open Government Data License v1",
+  "source_data_class": "PUBLIC_REFERENCE",
+  "stored_data_class": "AGGREGATED",
+  "raw_payload_persisted": false,
+  "fetched_at_utc": "2026-12-09T03:02:58.462485+00:00",
+  "source_last_modified": null,
+  "etag": null,
+  "content_type": "text/csv; charset=utf-8",
+  "raw_source_byte_length": 753730,
+  "raw_source_sha256": "03d4b05c21450794fe611176a106823bb01adf5efc9d7fa995b108afbc5472a3",
+  "aggregate_byte_length": 816,
+  "aggregate_sha256": "5bd8b6085dd335561fb7c454afef5000beaea59b633da4ea21db0a659009c692",
+  "use_limits": [
+    "Institution scope only",
+    "Not a customer identity, account, credit report, or authorization source"
+  ],
+  "not_claimed": [
+    "A SHA-256 digest records the downloaded bytes; it is not an agency signature.",
+    "This snapshot is public reference data, not customer identity or authorization evidence.",
+    "This fetch does not establish legal approval or production suitability."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "spec": "rrca-public-data-aggregate-v1",
+  "source_id": "tycg-procurement-cases-2022-2024-v1",
+  "data_class": "AGGREGATED",
+  "raw_source_sha256": "ac23d27db9b0329f6c10d732ea7ac2dc5a9e992cf50d020a220ab919363e010a",
+  "raw_source_byte_length": 2881928,
+  "text_encoding": "utf-8-sig",
+  "row_count": 8166,
+  "column_count": 18,
+  "column_names": [
+    "機關名稱",
+    "招標單位",
+    "標案案號",
+    "標案名稱",
+    "決標方式",
+    "採購金額",
+    "預算金額",
+    "是否訂有底價",
+    "標的分類",
+    "標的分類代碼與名稱",
+    "招標方式",
+    "採購金額級距",
+    "洽辦機關名稱",
+    "得標廠商名稱",
+    "決標日期",
+    "決標公告日期",
+    "底價金額",
+    "總決標金額"
+  ],
+  "row_values_retained": false,
+  "not_claimed": [
+    "No row-level values are retained in this aggregate.",
+    "This aggregate does not validate an individual, account, patient, employee, or authorization.",
+    "A source-byte hash is provenance metadata, not an agency signature."
+  ]
+}

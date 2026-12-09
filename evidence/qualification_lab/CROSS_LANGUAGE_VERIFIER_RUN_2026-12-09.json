@@ -1,0 +1,72 @@
+{
+  "spec": "rrca-cross-language-verifier-run-v1",
+  "run_id": "CROSS-LANG-VERIFY-2026-12-09-01",
+  "date": "2026-12-09",
+  "branch": "audit/core-rebuild-candidate-v01",
+  "tested_commit": "1b9636ae1dae610f7aebafb8c7bc9cbf23168d74",
+  "status": "PYTHON_NODE_CANDIDATE_CONFORMANCE_PASS_EXTERNAL_APPROVAL_PENDING",
+  "implementations": {
+    "python": {
+      "path": "independent_verification/verify_receipts_offline_v2.py",
+      "sha256": "834afa70f18ea2034ad57aa9a591399bd481ac5679e7761ec1847ecf1a9be955"
+    },
+    "node": {
+      "path": "independent_verification/node/rrca_verify.mjs",
+      "sha256": "d7ae51468c5973db45bfc7f6891b9f797f1b9f6c51346fb0275867eb92dd99b2",
+      "runtime": "Node.js v24.22.3"
+    },
+    "shared_vector": {
+      "path": "tests/vectors/receipt-v1/cross-language.json",
+      "sha256": "dcf2847bf47b37acd25d169c2208359d74073774fdee6dac42ae20ed06b7ce59",
+      "description": "Fixed Ed25519 public test vector; multilingual record; JCS canonical bytes and record_hash; test-only key"
+    },
+    "cli": {
+      "path": "bin/rrca-verify",
+      "sha256": "963496aca18cd71e6c26337d6107a7631fe6685f40960b674e86e72de25d9f8f",
+      "qualification": "candidate executable digest; not an independent approval pin"
+    }
+  },
+  "controls": {
+    "python_tests": {
+      "command": "python3 -m unittest discover -s tests -p test_receipt_v1_jcs_candidate.py -v",
+      "result": "PASS",
+      "passed": 8
+    },
+    "node_tests": {
+      "command": "node --test tests/node/receipt-v1.test.mjs",
+      "result": "PASS",
+      "passed": 5
+    },
+    "shared_vector": {
+      "result": "PASS",
+      "observed": "Python and Node generated identical canonical UTF-8 body and SHA-256 record_hash; both verified the same fixed Ed25519 signature and anchor"
+    },
+    "cli_self_test": {
+      "command": "python3 bin/rrca-verify --self-test-tamper",
+      "result": "PASS",
+      "exit_code": 0
+    },
+    "cli_valid": {
+      "result": "VALID",
+      "exit_code": 0
+    },
+    "cli_tampered_record": {
+      "result": "FAIL_RECORD_HASH_MISMATCH",
+      "exit_code": 1
+    }
+  },
+  "limitations": [
+    "Node and Python implementations are separate code paths but were created in the same engineering effort; this is not third-party independent verification or independent approval.",
+    "Only fixed Ed25519 positive/negative vectors were cross-checked; ECDSA-P256 cross-language controls, multi-entry chains, malformed-input parity, fuzz/property tests, and architecture matrices remain open.",
+    "No GitHub Actions CI run was produced by these local test commands.",
+    "No independently approved verifier digest/pin or signed reviewer attestation exists.",
+    "No production core, model, CRM/IAM, KMS/HSM, customer integration, Edge OTA, TPM, or remote-attestation service was used."
+  ],
+  "verdicts": {
+    "cross_language_candidate": "PASS_LIMITED_VECTOR_SET",
+    "independent_approval": "NOT_VERIFIED",
+    "repository_static_security": "FAIL_RESCAN_PENDING",
+    "global_security_acceptance": "FAIL_CLOSED",
+    "production_release": "BLOCKED"
+  }
+}

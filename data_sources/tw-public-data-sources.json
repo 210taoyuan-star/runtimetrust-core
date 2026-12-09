@@ -1,0 +1,64 @@
+{
+  "spec": "rrca-public-data-source-registry-v1",
+  "status": "CANDIDATE_LAB_ONLY",
+  "sources": [
+    {
+      "source_id": "tw-fsc-financial-institutions-v1",
+      "agency": "Financial Supervisory Commission, Taiwan",
+      "dataset_id": "6041",
+      "description": "Financial institution basic information",
+      "url": "https://stat.fsc.gov.tw/api/v1/public/datasets/6041/export",
+      "allowed_hosts": ["stat.fsc.gov.tw"],
+      "license": "Open Government Data License v1",
+      "expected_content_types": ["text/csv", "application/csv", "application/octet-stream"],
+      "data_class": "PUBLIC_REFERENCE",
+      "refresh_note": "Irregularly updated per official catalog",
+      "use_limits": ["Institution scope only", "Not a customer identity, account, credit report, or authorization source"]
+    },
+    {
+      "source_id": "tw-nhi-contracted-facilities-v1",
+      "agency": "National Health Insurance Administration, Ministry of Health and Welfare, Taiwan",
+      "dataset_id": "168341",
+      "resource_id": "A21030000I-D2100G-001",
+      "description": "Roster of contracted medical institutions",
+      "url": "https://info.nhi.gov.tw/api/iode0000s01/Dataset?rId=A21030000I-D2100G-001",
+      "allowed_hosts": ["info.nhi.gov.tw"],
+      "license": "Open Government Data License v1",
+      "expected_content_types": ["text/csv", "application/csv", "application/octet-stream"],
+      "data_class": "PUBLIC_REFERENCE",
+      "refresh_note": "Daily update per official catalog",
+      "use_limits": ["Facility scope only", "Not a patient record or live clinician identity/permission source"]
+    },
+    {
+      "source_id": "tw-nhi-service-items-v1",
+      "agency": "National Health Insurance Administration, Ministry of Health and Welfare, Taiwan",
+      "dataset_id": "168342",
+      "resource_id": "A21030000I-D2100H-001",
+      "description": "Medical institution service item details",
+      "url": "https://info.nhi.gov.tw/api/iode0000s01/Dataset?rId=A21030000I-D2100H-001",
+      "allowed_hosts": ["info.nhi.gov.tw"],
+      "license": "Open Government Data License v1",
+      "expected_content_types": ["text/csv", "application/csv", "application/octet-stream"],
+      "data_class": "PUBLIC_REFERENCE",
+      "refresh_note": "Daily update per official catalog",
+      "use_limits": ["Service catalog only", "Not clinical advice, patient eligibility, or proof of clinician authorization"]
+    },
+    {
+      "source_id": "tycg-procurement-cases-2022-2024-v1",
+      "agency": "Taoyuan City Government, Taiwan",
+      "dataset_id": "170202",
+      "description": "Taoyuan City procurement cases for ROC years 112-113",
+      "url": "https://opendata.tycg.gov.tw/api/dataset/b1c17d6e-571a-414f-ae07-8912bfc94211/resource/f6e6064d-8352-4b18-9e46-0fa559bc9b8c/download",
+      "allowed_hosts": ["opendata.tycg.gov.tw"],
+      "license": "Open Government Data License v1",
+      "expected_content_types": ["text/csv", "application/csv", "application/octet-stream"],
+      "data_class": "PUBLIC_REFERENCE",
+      "refresh_note": "Historical 2022-2024 ROC period; catalog says annual update",
+      "use_limits": ["Historical procurement workflow tests only", "Not current procurement status or authorization"]
+    }
+  ],
+  "not_connected": [
+    "Central Weather Administration feeds require a valid member authorization code and are not included until a lab-owned credential is configured.",
+    "No personal credit report, patient record, customer CRM, employee IAM, or production identity source is included."
+  ]
+}

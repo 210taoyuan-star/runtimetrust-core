@@ -1,0 +1,44 @@
+{
+  "format": "rrca-cross-language-vector-v1",
+  "record": {
+    "decision": "ALLOW",
+    "amount": 0.000001,
+    "message": "核准 / approved / 承認",
+    "i18n": {
+      "zh-TW": "不得竄改",
+      "en": "tamper evident",
+      "ja": "改ざん検知"
+    }
+  },
+  "canonical_body_utf8": "{\"prev_hash\":\"\",\"record\":{\"amount\":0.000001,\"decision\":\"ALLOW\",\"i18n\":{\"en\":\"tamper evident\",\"ja\":\"改ざん検知\",\"zh-TW\":\"不得竄改\"},\"message\":\"核准 / approved / 承認\"},\"seq\":0}",
+  "record_hash": "82898375ae2591b3df41f70baa1c1609a016631e90a8e5e1af56c4fcedab51f1",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAA6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\n-----END PUBLIC KEY-----\n",
+  "entry": {
+    "spec": "runtimetrust-receipt-v1",
+    "seq": 0,
+    "prev_hash": "",
+    "record": {
+      "decision": "ALLOW",
+      "amount": 0.000001,
+      "message": "核准 / approved / 承認",
+      "i18n": {
+        "zh-TW": "不得竄改",
+        "en": "tamper evident",
+        "ja": "改ざん検知"
+      }
+    },
+    "record_hash": "82898375ae2591b3df41f70baa1c1609a016631e90a8e5e1af56c4fcedab51f1",
+    "signature": {
+      "algorithm": "Ed25519",
+      "key_id": "a050837d85070582",
+      "signed_over": "record_hash",
+      "value": "3f67QgCH3tgBY9TL86hhq08z09EuoyMWGAE9Hk5qUCqP8Eh+nidbSSA5CawqhaPGcFqnw1wk3E8COBG8o4BOAQ=="
+    }
+  },
+  "anchors": [
+    {
+      "seq": 0,
+      "record_hash": "82898375ae2591b3df41f70baa1c1609a016631e90a8e5e1af56c4fcedab51f1"
+    }
+  ]
+}

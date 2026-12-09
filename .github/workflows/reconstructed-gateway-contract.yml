@@ -1,0 +1,44 @@
+name: reconstructed-gateway-contract
+
+on:
+  push:
+    branches:
+      - audit/core-rebuild-candidate-v01
+    paths:
+      - "rrca_core/**"
+      - "rule_ladder.py"
+      - "vr12_fiduciary_l1.py"
+      - "tests/test_core_import_fail_closed.py"
+      - "tests/test_existing_engine_adapter.py"
+      - "tests/test_taiwan_candidate_engine_flow.py"
+      - "tests/test_reconstructed_gateway_contract.py"
+      - ".github/workflows/reconstructed-gateway-contract.yml"
+  pull_request:
+    paths:
+      - "rrca_core/**"
+      - "rule_ladder.py"
+      - "vr12_fiduciary_l1.py"
+      - "tests/test_core_import_fail_closed.py"
+      - "tests/test_existing_engine_adapter.py"
+      - "tests/test_taiwan_candidate_engine_flow.py"
+      - "tests/test_reconstructed_gateway_contract.py"
+      - ".github/workflows/reconstructed-gateway-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run gateway, engine and Taiwan candidate regressions
+        run: |
+          python -m unittest discover -s tests -p "test_reconstructed_gateway_contract.py" -v
+          python -m unittest discover -s tests -p "test_core_import_fail_closed.py" -v
+          python -m unittest discover -s tests -p "test_existing_engine_adapter.py" -v
+          python -m unittest discover -s tests -p "test_taiwan_candidate_engine_flow.py" -v
