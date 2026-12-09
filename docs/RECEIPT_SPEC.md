@@ -34,8 +34,12 @@ whose value is an array. Every entry MUST have exactly these properties:
 ```
 
 The `record` MUST be a JSON object. Duplicate property names, invalid UTF-8,
-unpaired Unicode surrogates, non-finite numbers, unsupported JSON values, and
-integers outside the interoperable safe range MUST be rejected. Unknown
+unpaired Unicode surrogates, non-finite numbers, values outside finite IEEE 754
+binary64 range, and unsupported JSON values MUST be rejected. Record numbers
+MUST follow JCS binary64 parsing and serialization semantics. Applications
+SHOULD encode integers outside the interoperable safe-integer range as JSON
+strings to avoid precision loss. The sequence and anchor `seq` fields MUST be
+safe non-negative integers. Unknown
 properties at the bundle, entry, signature, or anchor level MUST be rejected
 in v1. Unknown properties inside `record` are allowed and are covered by the
 record hash.
