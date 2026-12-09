@@ -53,7 +53,7 @@ class ReceiptV1JCSCandidateTests(unittest.TestCase):
 
     def test_invalid_canonical_values_rejected(self):
         for value in (math.nan, math.inf, 10 ** 1000,
-                      {1: "bad-key"}, "\\ud800"):
+                      {1: "bad-key"}, "\ud800"):
             with self.subTest(value=repr(value)):
                 with self.assertRaises(ValueError):
                     canonical(value)
