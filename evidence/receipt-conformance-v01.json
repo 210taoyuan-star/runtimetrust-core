@@ -1,0 +1,39 @@
+{
+  "evidence_id": "RRCA-RECEIPT-CONFORMANCE-V01-2026-12-09",
+  "status": "CANDIDATE_CROSS_IMPLEMENTATION_ONLY",
+  "base_commit": "c492cff5be8905e7a1225cd66317161fda591eb6",
+  "branch": "audit/receipt-conformance-standard-v01",
+  "spec": "runtimetrust-receipt-v1",
+  "implementation_runs": {
+    "node_reference_verifier": {
+      "command": "node tools/verify_receipt_v1.mjs --vectors vectors/receipt-v1.json",
+      "runtime": "Node.js v24.22.3",
+      "result": "14/14 vectors passed",
+      "raw_log": "evidence/receipt-vectors-node.log",
+      "raw_log_sha256": "71853fd60a408facf207d440e05be8218fbd21bb7f65063c00e8cbc8886f1e78"
+    },
+    "python_cross_check": {
+      "command": "python tools/check_receipt_vectors.py",
+      "runtime": "Python 3.12.16; cryptography 50.0.0",
+      "result": "4/4 positive-chain and record-tamper cross-checks passed",
+      "raw_log": "evidence/receipt-vectors-python.log",
+      "raw_log_sha256": "e60ba32e7ebb3b44be65936910321d8c6df356dc5b423ecd876112094570048a"
+    }
+  },
+  "sha256": {
+    "docs/RECEIPT_SPEC.md": "86cdb7e425e3c4c9ca8ddc37b932ef1908b6991dbb57c9d2b6fe46433badf04e",
+    "docs/RECEIPT_CONFORMANCE.md": "39675d8431ef68833c9e04d948bff8e362ea67883105930c1d53c702726c4489",
+    "vectors/receipt-v1.json": "f2458104a090bc784e67d3a0ea17fc1a1dd04cdd3c83ae99b25fb1be79118f8a",
+    "tools/verify_receipt_v1.mjs": "839242398c456c8ec955f136089af45eaecbce60737bc800a6ec4e2f4d0d0a41",
+    "tools/check_receipt_vectors.py": "d6aea83549564cbdda1a1524b3b93ad47bc521f83f5414a33322f5dbdac78ed7"
+  },
+  "not_established": {
+    "third_party_independent_implementation": "NOT_OBTAINED",
+    "independent_approval": "NOT_OBTAINED",
+    "real_private_core": "NOT_VERIFIED",
+    "external_anchor_freshness_or_custody": "NOT_CHECKED",
+    "repository_static_security": "FAIL",
+    "global_security_acceptance": "FAIL_CLOSED",
+    "production_release": "BLOCKED"
+  }
+}

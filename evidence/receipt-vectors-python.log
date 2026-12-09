@@ -1,0 +1,5 @@
+PASS positive-ed25519-single-entry []
+PASS positive-ecdsa-p256-der-single-entry []
+PASS positive-two-entry-chain []
+PASS negative-record-tamper ['RECORD_HASH_MISMATCH']
+4/4 Python cross-checks passed

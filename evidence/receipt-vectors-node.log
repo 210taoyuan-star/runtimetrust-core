@@ -1,0 +1,15 @@
+PASS positive-ed25519-single-entry: VALID
+PASS positive-ecdsa-p256-der-single-entry: VALID
+PASS positive-two-entry-chain: VALID
+PASS negative-record-tamper: HASH_MISMATCH
+PASS negative-signature-tamper: SIGNATURE_INVALID
+PASS negative-genesis-link: CHAIN_INVALID
+PASS negative-unknown-key: KEY_UNKNOWN
+PASS negative-no-legacy-fallback: SPEC_UNKNOWN
+PASS negative-unsupported-algorithm: ALGORITHM_UNSUPPORTED
+PASS negative-malformed-base64: SIGNATURE_ENCODING_INVALID
+PASS negative-duplicate-json-member: JSON_DUPLICATE_MEMBER
+PASS negative-unpaired-surrogate: JSON_INVALID_UNICODE
+PASS negative-nonfinite-number: JSON_INVALID
+PASS negative-unsafe-integer: JSON_INVALID
+14/14 vectors passed
