@@ -1,0 +1,76 @@
+{
+  "schema": "runtimetrust-conformance-vectors-v1",
+  "keyset_json": "{\"spec\":\"runtimetrust-keyset-v1\",\"keys\":[{\"key_id\":\"d37843adcaf08fbd\",\"algorithm\":\"Ed25519\",\"public_key\":\"MCowBQYDK2VwAyEATOubAgbhkzxikcNW3PkNB++QdI9j0AhGO9l29tTOUrk=\"},{\"key_id\":\"5ff7a4ab6f3f5a34\",\"algorithm\":\"ECDSA-P256-SHA256\",\"public_key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEox+F6bathlYdkECzkAzqJogJ1uzPaQ2vkx7mX9u+5cTeljYDdg5QcLwwiJ7bGWpAbJgrSNEkZ/YQl4mLoDsdGg==\"}]}",
+  "cases": [
+    {
+      "id": "positive-ed25519-single-entry",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "VALID"
+    },
+    {
+      "id": "positive-ecdsa-p256-der-single-entry",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"ECDSA-P256-SHA256\",\"key_id\":\"5ff7a4ab6f3f5a34\",\"signed_over\":\"record_hash\",\"value\":\"MEUCIQDws5LszKHM+WmwZR884dpbhpW7f32+1k+qTqFj0y8gYgIgBRlrGwuC3KQFu1Bv2Z9emYP0OT0TaunQWZPmCEKvXWs=\"}}]}",
+      "expected": "VALID"
+    },
+    {
+      "id": "positive-two-entry-chain",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}},{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":1,\"prev_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"record\":{\"event\":\"followup\",\"total\":2},\"record_hash\":\"ee625b2041894e9f05a8262713ec2c557664bd0ae83fd9e12582efb5509e2717\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"b6gpblbhshQG4Qq1vt3omXSlvlnBEvz+Fkc2Bs2nZRtJQ9LHVSwpvNZnU1iT6iwRR5Wo0haiEo1mio7W3EU2DQ==\"}}]}",
+      "expected": "VALID"
+    },
+    {
+      "id": "negative-record-tamper",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":99.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "HASH_MISMATCH"
+    },
+    {
+      "id": "negative-signature-tamper",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"nkjcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "SIGNATURE_INVALID"
+    },
+    {
+      "id": "negative-genesis-link",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "CHAIN_INVALID"
+    },
+    {
+      "id": "negative-unknown-key",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"unknown-key\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "KEY_UNKNOWN"
+    },
+    {
+      "id": "negative-no-legacy-fallback",
+      "receipt_json": "{\"spec\":\"rrca.receipt.v1.7\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "SPEC_UNKNOWN"
+    },
+    {
+      "id": "negative-unsupported-algorithm",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"RSA-SHA256\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "ALGORITHM_UNSUPPORTED"
+    },
+    {
+      "id": "negative-malformed-base64",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"***\"}}]}",
+      "expected": "SIGNATURE_ENCODING_INVALID"
+    },
+    {
+      "id": "negative-duplicate-json-member",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"spec\":\"runtimetrust-receipt-v1\",\"seq\":0,\"prev_hash\":\"\",\"record\":{\"amount\":12.5,\"decision\":\"ALLOW\",\"purpose\":\"synthetic-conformance-control\"},\"record_hash\":\"9e73c9bbbdc62d4e60365bce5d971bb6f1841ea5c94c4a95b5500a4749f17714\",\"signature\":{\"algorithm\":\"Ed25519\",\"key_id\":\"d37843adcaf08fbd\",\"signed_over\":\"record_hash\",\"value\":\"n0jcTK7MvYVsw5VU8ra9j7F2qgdpNjnJptXTBQleO1LVNovm1FWlFNHyVrhx4xWXdyOWKzOrBAIIeqc4ztdFDQ==\"}}]}",
+      "expected": "JSON_DUPLICATE_MEMBER"
+    },
+    {
+      "id": "negative-unpaired-surrogate",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[],\"x\":\"\\ud800\"}",
+      "expected": "JSON_INVALID_UNICODE"
+    },
+    {
+      "id": "negative-nonfinite-number",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"x\":1e999}]}",
+      "expected": "JSON_INVALID"
+    },
+    {
+      "id": "negative-unsafe-integer",
+      "receipt_json": "{\"spec\":\"runtimetrust-receipt-v1\",\"entries\":[{\"x\":9007199254740992}]}",
+      "expected": "JSON_INVALID"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "rrca-verify",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Candidate offline verifier and conformance vectors for runtimetrust-receipt-v1",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "rrca-verify": "tools/verify_receipt_v1.mjs"
+  },
+  "scripts": {
+    "test:conformance": "node tools/verify_receipt_v1.mjs --vectors vectors/receipt-v1.json"
+  },
+  "files": [
+    "tools/verify_receipt_v1.mjs",
+    "vectors/receipt-v1.json",
+    "docs/RECEIPT_SPEC.md"
+  ]
+}
