@@ -1,0 +1,51 @@
+{
+  "spec": "rrca-verifier-candidate-run-v1",
+  "run_id": "VERIFY-CLI-CANDIDATE-2026-12-09-01",
+  "date": "2026-12-09",
+  "branch": "audit/core-rebuild-candidate-v01",
+  "tested_commit": "be4f6adabf0a574ba5b4d92d23db85550cf6634",
+  "prior_cli_commit": "56fba5870d8c84ef56e65602e390801ba29fe777",
+  "status": "CANDIDATE_CLI_SELFTEST_PASS_INDEPENDENT_APPROVAL_PENDING",
+  "files": {
+    "cli": "bin/rrca-verify",
+    "cli_sha256": "3a1bf4eee4483fe5b5dda7d0c21f2cd8a7694764c2f49f10898a4f44908d29fe",
+    "cli_github_blob_sha": "c63d61ac47a2d26bc27a9e96d656d2f3748523d3",
+    "verifier_source": "independent_verification/verify_receipts_offline_v2.py",
+    "verifier_source_sha256": "8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008",
+    "verifier_source_github_blob_sha": "0964f2f38757d885c01618a2329964e5c79756e2"
+  },
+  "controls": [
+    {
+      "command": "python3 bin/rrca-verify --version",
+      "result": "PASS",
+      "exit_code": 0,
+      "output": "rrca-verify 2.1.0-candidate"
+    },
+    {
+      "command": "python3 bin/rrca-verify --self-test-tamper",
+      "result": "PASS",
+      "exit_code": 0,
+      "output": "RRCA_VERIFY_CANDIDATE_SELFTEST_PASS",
+      "details": "Real Ed25519 test key; valid receipt accepted; modified record rejected by recomputed hash; modified signature rejected."
+    },
+    {
+      "command": "Mutate verifier source by one byte then invoke --self-test-tamper",
+      "result": "PASS_FAIL_CLOSED",
+      "exit_code": 70,
+      "output": "VERIFIER_SOURCE_INTEGRITY_FAIL:VERIFIER_SOURCE_HASH_MISMATCH:independent_verification/verify_receipts_offline_v2.py"
+    }
+  ],
+  "limitations": [
+    "The CLI embedded SHA-256 is an implementation integrity constant, not an independently approved release pin.",
+    "No detached signature or independent approver attestation was supplied.",
+    "Verifier source canonicalization is Python JSON serialization and is not established as RFC 8785/JCS; receipt-format conflict and complete normative specification remain open.",
+    "No production engine, CRM/IAM, KMS/HSM, customer data, model service, Edge OTA, TPM, or remote attestation was used.",
+    "No GitHub Actions run was triggered or claimed."
+  ],
+  "verdicts": {
+    "cli_entrypoint": "CANDIDATE_PRESENT_AND_SELF_TESTED",
+    "independent_verifier_approval": "NOT_VERIFIED",
+    "global_security_acceptance": "FAIL_CLOSED",
+    "production_release": "BLOCKED"
+  }
+}
