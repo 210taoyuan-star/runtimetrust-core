@@ -1,0 +1,91 @@
+{
+  "spec": "rrca-qualification-lab-run-v1",
+  "run_id": "QUAL-LAB-2026-12-09-01",
+  "date": "2026-12-09",
+  "branch": "audit/core-rebuild-candidate-v01",
+  "branch_head_at_start": "233aa8dcebf993f0ff424d1b047882bcd09c2139",
+  "status": "CANDIDATE_EVIDENCE_ONLY",
+  "runtime": {
+    "python": "3.12.16",
+    "docker_available": false
+  },
+  "public_data": [
+    {
+      "source_id": "tw-fsc-financial-institutions-v1",
+      "agency": "Financial Supervisory Commission, Taiwan",
+      "dataset_id": "6041",
+      "retrieval_status": "FETCHED_AND_AGGREGATED",
+      "fetched_at_utc": "2026-12-09T03:02:58.462485+00:00",
+      "raw_source_byte_length": 753730,
+      "raw_source_sha256": "03d4b05c21450794fe611176a106823bb01adf5efc9d7fa995b108afbc5472a3",
+      "aggregate_sha256": "5bd8b6085dd335561fb7c454afef5000beaea59b633da4ea21db0a659009c692",
+      "rows": 5293,
+      "columns": 9,
+      "raw_rows_retained": false
+    },
+    {
+      "source_id": "tycg-procurement-cases-2022-2024-v1",
+      "agency": "Taoyuan City Government, Taiwan",
+      "dataset_id": "170202",
+      "retrieval_status": "FETCHED_AND_AGGREGATED",
+      "fetched_at_utc": "2026-12-09T03:02:17.877842+00:00",
+      "raw_source_byte_length": 2881928,
+      "raw_source_sha256": "ac23d27db9b0329f6c10d732ea7ac2dc5a9e992cf50d020a220ab919363e010a",
+      "aggregate_sha256": "099457ba3c3b15fcdf1994b4ca3cd76042b314e96e6f23793870a9d3bb1cbcf6",
+      "rows": 8166,
+      "columns": 18,
+      "raw_rows_retained": false
+    },
+    {
+      "source_id": "tw-nhi-contracted-facilities-v1",
+      "agency": "National Health Insurance Administration, Taiwan",
+      "dataset_id": "168341",
+      "retrieval_status": "UNAVAILABLE_HTTP_503",
+      "raw_payload_retained": false
+    },
+    {
+      "source_id": "tw-nhi-service-items-v1",
+      "agency": "National Health Insurance Administration, Taiwan",
+      "dataset_id": "168342",
+      "retrieval_status": "NOT_ATTEMPTED",
+      "raw_payload_retained": false
+    }
+  ],
+  "tests": [
+    {
+      "command": "python3 -m unittest tests.test_public_data_snapshot -v",
+      "result": "PASS",
+      "passed": 3
+    },
+    {
+      "command": "python3 -m unittest tests.test_taiwan_candidate_engine_flow -v",
+      "result": "PASS",
+      "passed": 4,
+      "qualification": "Synthetic providers and test-only signer/verifier/executor; not production"
+    },
+    {
+      "command": "python3 -m unittest tests.test_offline_verifier_v2 -v",
+      "result": "PASS",
+      "passed": 5,
+      "qualification": "Real Ed25519 verifier library positive/negative tests; not the CLI entrypoint"
+    },
+    {
+      "command": "python3 bin/rrca-verify --self-test-tamper",
+      "result": "FAIL_CLOSED_EXIT_70",
+      "finding": "Local source integrity mismatch"
+    }
+  ],
+  "verifier_investigation": {
+    "local_cli_expected_sha256_for_verify_receipts_offline_v2": "8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008",
+    "local_source_actual_sha256": "7aaeeb703359cb76951ee23e534c4d953b2c06b3488e2daceb1eb76d5c1908d8",
+    "github_branch_source_sha256": "8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008",
+    "cause": "The workspace inspection copy is not byte-identical to the GitHub candidate branch source. The local CLI correctly refused the mismatched local source. GitHub branch has no bin/rrca-verify, dist/verify-release/bin/rrca-verify, or dist/check/bin/rrca-verify path, so there is no branch CLI entrypoint to execute.",
+    "disposition": "Do not rewrite the expected pin. Restore/sync the CLI and sources from a single branch commit, then independently verify the published binary digest."
+  },
+  "boundaries": [
+    "No customer, patient, personal credit, CRM, IAM, bank KMS/HSM, or production model source was connected.",
+    "Raw official CSV values were held only in process memory for aggregation and were not persisted in the lab artifact.",
+    "Source hashes identify fetched bytes but are not government signatures.",
+    "Repository static security and global acceptance remain FAIL CLOSED; production release remains BLOCKED."
+  ]
+}
