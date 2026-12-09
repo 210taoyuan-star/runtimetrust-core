@@ -1,5 +1,7 @@
 # Receipt v1 conformance kit
 
+Developer quick start: [`RECEIPT_60_SECOND_START.md`](RECEIPT_60_SECOND_START.md).
+
 `RECEIPT_SPEC.md` is the normative candidate format. The fixed test fixture in `vectors/receipt-v1.json` contains a synthetic Ed25519 and P-256 keypair's public keys, signed positive receipts, and negative controls. Fixture private keys are discarded and MUST NOT be used in production.
 
 Run the second-language Node.js verifier against every normative vector:

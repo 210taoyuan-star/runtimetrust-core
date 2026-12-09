@@ -22,10 +22,11 @@
   },
   "sha256": {
     "docs/RECEIPT_SPEC.md": "86cdb7e425e3c4c9ca8ddc37b932ef1908b6991dbb57c9d2b6fe46433badf04e",
-    "docs/RECEIPT_CONFORMANCE.md": "39675d8431ef68833c9e04d948bff8e362ea67883105930c1d53c702726c4489",
+    "docs/RECEIPT_CONFORMANCE.md": "0991dab8648b4122558ba5cd4e89a25c58e39576f3150239044c18e7dab8d552",
     "vectors/receipt-v1.json": "f2458104a090bc784e67d3a0ea17fc1a1dd04cdd3c83ae99b25fb1be79118f8a",
     "tools/verify_receipt_v1.mjs": "839242398c456c8ec955f136089af45eaecbce60737bc800a6ec4e2f4d0d0a41",
-    "tools/check_receipt_vectors.py": "d6aea83549564cbdda1a1524b3b93ad47bc521f83f5414a33322f5dbdac78ed7"
+    "tools/check_receipt_vectors.py": "d6aea83549564cbdda1a1524b3b93ad47bc521f83f5414a33322f5dbdac78ed7",
+    "docs/RECEIPT_60_SECOND_START.md": "0d999507f9a8bc68738527519531e14a2b4ea73f3851b0c86e55fc365680bd24"
   },
   "not_established": {
     "third_party_independent_implementation": "NOT_OBTAINED",
