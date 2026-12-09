@@ -126,6 +126,35 @@ class GatewayContractTests(unittest.TestCase):
                         executor=lambda _: None,
                     )
 
+    def test_matching_community_restriction_forces_block(self):
+        pack = {
+            "schema": "rrca.policy-pack.v1", "pack_id": "synthetic-block", "version": "1",
+            "restrictions": [{"id": "block-transfer", "when": {"action_name": "transfer"},
+                              "effect": "BLOCK"}],
+        }
+        raw = json.dumps(pack, sort_keys=True, separators=(",", ":")).encode()
+        called = []
+        g = RrcaGateway(
+            assess_s=assessor("S", "ALLOW"), assess_f=assessor("F", "ALLOW"),
+            assess_a=assessor("A", "ALLOW"), policy_bytes=raw,
+            expected_policy_sha256=hashlib.sha256(raw).hexdigest(),
+            kms_binding=BINDING,
+            kms_sign=lambda _payload, binding: {
+                "binding_id": binding.binding_id,
+                "public_key_reference": binding.public_key_reference,
+                "signature": "TEST_ONLY",
+            },
+            verifier=lambda *_: True, verifier_sha256=PIN,
+            independently_approved_verifier_sha256=PIN,
+            executor=lambda request: called.append(request),
+        )
+        result = g.decide_and_execute(self.request)
+        self.assertEqual(result["decision"], "BLOCK")
+        self.assertEqual(result["receipt_body"]["matched_policy_restrictions"],
+                         ["block-transfer"])
+        self.assertFalse(result["executed"])
+        self.assertEqual(called, [])
+
     def test_unpinned_verifier_refuses_at_construction(self):
         with self.assertRaisesRegex(GatewayRefusal, "VERIFIER_PIN_NOT_APPROVED"):
             RrcaGateway(
