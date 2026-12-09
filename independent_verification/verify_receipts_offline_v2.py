@@ -182,7 +182,12 @@ def _verify_signature(entry, pub, findings):
             f"signature algorithm {alg} != public key {pub.algorithm}"))
         return
     try:
-        raw = base64.b64decode(str(sig.get("value")).encode("ascii"), validate=True)
+        encoded = sig.get("value")
+        if not isinstance(encoded, str):
+            raise ValueError("SIGNATURE_VALUE_NOT_STRING")
+        raw = base64.b64decode(encoded.encode("ascii"), validate=True)
+        if base64.b64encode(raw).decode("ascii") != encoded:
+            raise ValueError("SIGNATURE_BASE64_NOT_CANONICAL")
         msg = str(entry.get("record_hash")).encode("ascii")
         if alg == "Ed25519":
             if not isinstance(pub.key, ed25519.Ed25519PublicKey):
