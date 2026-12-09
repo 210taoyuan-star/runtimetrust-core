@@ -9,6 +9,10 @@ of the missing private RRCA core and does not claim production readiness.
 
 - `rrca_core.gateway.ActionRequest` accepts action, resource and context only;
   callers cannot pass precomputed S/F/A outcomes.
+- `ExistingEngineAdapter` now invokes the repository's existing S decision
+  function, F fiduciary evaluator, and A authorization engine. The adapter
+  requires request-bound provider results and model/policy digests; it does not
+  supply or authenticate the provider services.
 - `RrcaGateway` requires three separate S/F/A adapters, a hash-pinned JSON
   Policy Pack, an explicit KMS binding and signer, and a verifier whose supplied
   SHA-256 equals a separately supplied approval pin.
@@ -45,13 +49,20 @@ of the missing private RRCA core and does not claim production readiness.
 
 ## Not implemented or verified
 
-- The private S/F/A engine and a production `RrcaGateway` adapter do not exist
-  in this reconstruction. The missing `rule_ladder` import is now restored in
-  this branch using the recovered ladder data with its recorded SHA-256 pinned.
-  This removes the import-time failure only; the data remains candidate
-  evidence, not independent approval. Actual F-axis evaluation still refuses
-  because no live jurisdiction rule tree is present. The candidate TW v3 pack
-  manifest says `CANDIDATE_NOT_RELEASED`; it is not activated as policy.
+- The private S/F/A engine and production provider integrations do not exist in
+  this reconstruction. The missing `rule_ladder` import is restored using
+  recovered ladder evidence with its recorded SHA-256 pinned. This removes the
+  import-time failure only; the data remains candidate evidence, not independent
+  approval.
+- The S adapter calls the real decision function but cannot evaluate without a
+  configured jurisdiction threshold pack. The F adapter calls the real
+  fiduciary evaluator but refuses when the live jurisdiction rule tree is
+  absent. The A adapter calls the real authorization engine against an
+  explicitly digest-pinned policy. Current CI uses synthetic providers and
+  policy inputs; this does not count as bank integration or production
+  acceptance.
+- The candidate TW v3 pack manifest says `CANDIDATE_NOT_RELEASED`; it is not
+  activated as approved policy.
 - No independently approved `rrca-verify` binary or pin is available. The
   constructor's equality check enforces a caller-supplied pin but does not create
   independent approval. Production wiring must source that pin through an
