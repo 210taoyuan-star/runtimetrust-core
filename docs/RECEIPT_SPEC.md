@@ -111,12 +111,18 @@ anchor file explicitly.
 
 ## 7. Conformance vectors and implementation status
 
-The repository's candidate vector test covers RFC 8785 Appendix B binary64
-samples, UTF-16 property sorting, UTF-8 output, prohibited values, exact entry
-shape, and anchor shape. These tests are necessary but do not establish
-cross-language conformance. An independent implementation and independently
-controlled release digest remain required before claiming the format is
-conformant or approved.
+The candidate suite covers RFC 8785 Appendix B binary64 samples, UTF-16
+property sorting, UTF-8 output, prohibited values, exact entry shape, anchor
+shape, and canonical Base64. A Node.js verifier at
+`independent_verification/node/rrca_verify.mjs` and the Python verifier consume
+the same fixed test vector at
+`tests/vectors/receipt-v1/cross-language.json`; both currently agree on its
+canonical bytes, record hash, and Ed25519 result. The implementations were
+built in the same engineering effort, so this is cross-language candidate
+evidence, not third-party independent verification or approval. Broader
+multi-entry, ECDSA, malformed-input parity, fuzz, and architecture testing plus
+an independently controlled release digest remain required before claiming
+full conformance or approval.
 
 The historical `rrca.receipt.v1.7` vectors MUST stay frozen and MUST be run
 only by their versioned verifier. No migration may relabel or rewrite them.
