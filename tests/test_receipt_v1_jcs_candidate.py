@@ -78,6 +78,18 @@ class ReceiptV1JCSCandidateTests(unittest.TestCase):
         result = verify([entry], public, [anchor])
         self.assertEqual(result["findings"], [])
 
+    def test_noncanonical_signature_base64_rejected(self):
+        public, entry, anchor = self._signed_entry()
+        encoded = entry["signature"]["value"]
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        last = alphabet.index(encoded[-3])
+        alternative = alphabet[(last & 0b110000) | ((last + 1) & 0b001111)]
+        malformed = dict(entry)
+        malformed["signature"] = dict(
+            entry["signature"], value=encoded[:-3] + alternative + encoded[-2:])
+        result = verify([malformed], public, [anchor])
+        self.assertIn("SIGNATURE_INVALID", {x["code"] for x in result["findings"]})
+
     def test_unknown_entry_or_anchor_fields_rejected(self):
         public, entry, anchor = self._signed_entry()
         extra_entry = dict(entry, note="unbound")
