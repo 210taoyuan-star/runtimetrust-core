@@ -256,9 +256,9 @@ def verify(entries: Iterable[Mapping[str, Any]], public_key: PublicKeyInfo,
 
         prev_hash = entry.get("prev_hash")
         if index == 0:
-            if prev_hash not in ("", None):
+            if prev_hash != "":
                 findings.append(_f(
-                    "CHAIN_BROKEN", seq, "first prev_hash must be empty"))
+                    "CHAIN_BROKEN", seq, "first prev_hash must be empty string"))
         elif prev_hash != previous_hash:
             findings.append(_f(
                 "CHAIN_BROKEN", seq,
