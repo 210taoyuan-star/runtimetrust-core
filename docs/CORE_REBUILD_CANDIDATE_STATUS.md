@@ -85,10 +85,11 @@ of the missing private RRCA core and does not claim production readiness.
   acceptance.
 - The candidate TW v3 pack manifest says `CANDIDATE_NOT_RELEASED`; it is not
   activated as approved policy.
-- No independently approved `rrca-verify` binary or pin is available. The
-  constructor's equality check enforces a caller-supplied pin but does not create
-  independent approval. Production wiring must source that pin through an
-  independently controlled approval process.
+- A candidate `bin/rrca-verify` CLI is now present and has real Ed25519
+  positive/tamper-negative self-tests plus source-integrity rejection. Its
+  embedded digest is a candidate integrity constant only; no independently
+  approved executable digest, detached signature, or approver attestation is
+  available. The CLI and verifier remain unapproved for release.
 - KMS signing is an interface contract. No bank KMS/HSM is connected or tested.
   No receipt interoperability claim is made with the previously conflicting
   `rrca.receipt.v1.7` and `runtimetrust-receipt-v1` formats.
@@ -110,3 +111,13 @@ security acceptance remain FAIL CLOSED; production release remains BLOCKED.
 - Verifier pin investigation: the local CLI expected offline-verifier source SHA-256 8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008. The workspace copy was 7aaeeb703359cb76951ee23e534c4d953b2c06b3488e2daceb1eb76d5c1908d8 and correctly refused startup. The GitHub branch copy hashes to the expected 8d59... value, so the observed mismatch was caused by a non-identical local inspection snapshot, not a reason to rewrite the pin.
 - The GitHub branch itself currently has no bin/rrca-verify, dist/verify-release/bin/rrca-verify, or dist/check/bin/rrca-verify path. The verifier CLI self-test is therefore still NOT RUN against the branch, and verifier distribution remains open.
 - No CI run was produced by the local tests. These results do not establish production S/F/A, independent verifier approval, bank KMS/HSM, or release acceptance.
+
+
+## Verifier CLI candidate update (2026-12-09)
+
+- Added `bin/rrca-verify` at commit `be4f6adabf0a574ba5b4d92d23db85550cf6634`; the exact candidate CLI SHA-256 is `3a1bf4eee4483fe5b5dda7d0c21f2cd8a7694764c2f49f10898a4f44908d29fe`. This is not an approved release pin.
+- Tested files fetched from that exact GitHub commit in a clean temporary directory. The bundled offline verifier source SHA-256 matched the CLI's expected source value `8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008`.
+- `--version` passed. `--self-test-tamper` passed with a real Ed25519 test key: valid receipt accepted, altered record detected by recomputing its record hash, and altered signature rejected. A one-byte source mutation caused startup to fail closed with exit 70.
+- The previous workspace-only CLI failure remains valid historical evidence: that inspection copy differed from the branch source. It was not fixed by changing a pin; the tested candidate CLI and source were fetched from one GitHub commit.
+- These results prove candidate CLI execution only. They do not close the conflicting receipt-format definitions, RFC 8785/JCS number serialization, independent verifier approval, production integrations, static security findings, or release non-bypassability. No GitHub Actions run was triggered.
+- Evidence: `evidence/qualification_lab/VERIFY_CLI_CANDIDATE_RUN_2026-12-09.json`.
