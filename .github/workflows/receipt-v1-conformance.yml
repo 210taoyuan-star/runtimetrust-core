@@ -1,0 +1,25 @@
+name: receipt-v1-conformance
+
+on:
+  pull_request:
+    branches:
+      - audit/receipt-format-unification-v01
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  receipt-v1-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out candidate repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the local verifier package
+        run: npm install --global .
+      - name: Verify conformance vectors
+        run: rrca-verify --vectors vectors/receipt-v1.json
