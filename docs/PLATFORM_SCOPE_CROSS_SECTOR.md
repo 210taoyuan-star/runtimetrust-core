@@ -9,6 +9,15 @@ Runtime Trust is intended as a sector-neutral trust and assurance foundation ben
 
 The first Taiwan financial profile is one candidate integration path. It does not limit the platform to financial institutions and does not establish production readiness in any sector.
 
+## Core philosophy: non-overridable invariants
+
+> 智慧可以運算。  
+> 信任必須驗證。  
+> 局部安全不可替代全域安全。  
+> 安全控制不可旁路，安全驗收亦不可旁路。
+
+These statements are platform invariants, not sector-specific policy. No financial, enterprise, edge, healthcare, or government profile may override them. If a required control or acceptance gate is missing, skipped, invalid, or unverified, the result remains BLOCK/FAIL CLOSED and release stays blocked.
+
 ## Shared foundation
 
 All profiles use the same core contract:
