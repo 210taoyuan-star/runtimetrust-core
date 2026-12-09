@@ -2,7 +2,7 @@
 
 Date: 2026-12-09
 
-This branch contains a reconstructed gateway boundary only. It is not a recovery
+This branch contains a reconstructed gateway boundary and qualification-candidate tooling only. It is not a recovery
 of the missing private RRCA core and does not claim production readiness.
 
 ## Implemented
@@ -121,3 +121,13 @@ security acceptance remain FAIL CLOSED; production release remains BLOCKED.
 - The previous workspace-only CLI failure remains valid historical evidence: that inspection copy differed from the branch source. It was not fixed by changing a pin; the tested candidate CLI and source were fetched from one GitHub commit.
 - These results prove candidate CLI execution only. They do not close the conflicting receipt-format definitions, RFC 8785/JCS number serialization, independent verifier approval, production integrations, static security findings, or release non-bypassability. No GitHub Actions run was triggered.
 - Evidence: `evidence/qualification_lab/VERIFY_CLI_CANDIDATE_RUN_2026-12-09.json`.
+
+## Receipt specification and privacy update (2026-12-09)
+
+- Added `docs/RECEIPT_SPEC.md` selecting `runtimetrust-receipt-v1` as the candidate format for new receipts. Legacy `rrca.receipt.v1.7` remains frozen, separate, and rejected by the v1 verifier; no fallback or relabeling is permitted.
+- Updated the verifier to use a JCS candidate canonicalizer, require exact entry/signature/anchor schemas, recompute record hashes, enforce canonical Base64, and use the precise `{seq, record_hash}` anchor shape. The candidate specification expressly says unsigned anchors do not prove their provenance or external custody.
+- Six tests passed from files fetched from the same GitHub candidate commit: RFC 8785 Appendix B binary64 cases, UTF-16 key ordering, UTF-8 output, invalid values, strict schema/anchor checks, and noncanonical signature rejection. The real CLI accepted a valid Ed25519 receipt (exit 0) and rejected a modified record (exit 1); a one-byte verifier-source mutation failed closed (exit 70).
+- Tested code commit: `a0a099a2a1eb177ee45ec7a17142a63b8b879a10`. Candidate verifier source SHA-256: `e7b312cdbb38c7da174a05224fba69d1f20981bdff8deb092304bcf3cc754414`. Candidate CLI SHA-256: `f6d5b5bfceb863602a161cc83e667fe8b93b0ba2d8779c6255b007a392599f1a`. These values are not independent approval pins. No cross-language independent verifier has been tested.
+- Added `docs/PRIVACY_DATA_MINIMIZATION.md`: the qualification lab is limited to synthetic/public institutional-level data, purpose-and-necessity records, aggregate-only persistence, and no customer, patient, credential, or direct personal data. Public availability is not treated as blanket permission for arbitrary use. This engineering note is not a legal opinion.
+- Evidence: `evidence/qualification_lab/RECEIPT_V1_CANDIDATE_RUN_2026-12-09.json`. Privacy basis: Taiwan Personal Data Protection Act Articles 5–6, linked in the data-minimization note.
+- These candidate results do not close independent verifier approval, exhaustive JCS/cross-language conformance, production S/F/A, CRM/IAM, KMS/HSM, Edge OTA/TPM/remote attestation, static security findings, or release non-bypassability. Overall status remains FAIL CLOSED and release BLOCKED.
