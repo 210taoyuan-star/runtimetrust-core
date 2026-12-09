@@ -49,11 +49,15 @@ class ReceiptV1JCSCandidateTests(unittest.TestCase):
         self.assertEqual(canonical(value), '{"z":"é","😀":1,"":2}'.encode("utf-8"))
 
     def test_invalid_canonical_values_rejected(self):
-        for value in (math.nan, math.inf, 9007199254740992,
-                      {1: "bad-key"}, "\ud800"):
+        for value in (math.nan, math.inf, 10 ** 1000,
+                      {1: "bad-key"}, "\\ud800"):
             with self.subTest(value=repr(value)):
                 with self.assertRaises(ValueError):
                     canonical(value)
+
+    def test_integer_tokens_follow_binary64_rounding(self):
+        self.assertEqual(canonical(9007199254740992), b"9007199254740992")
+        self.assertEqual(canonical(9007199254740993), b"9007199254740992")
 
     def _signed_entry(self):
         key = Ed25519PrivateKey.generate()
