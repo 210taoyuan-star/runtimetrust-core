@@ -18,6 +18,7 @@ on:
       - "rule_ladder.py"
       - "vr12_fiduciary_l1.py"
       - "tests/test_core_import_fail_closed.py"
+      - "tests/test_existing_engine_adapter.py"
       - "tests/test_reconstructed_gateway_contract.py"
       - ".github/workflows/reconstructed-gateway-contract.yml"
   workflow_dispatch:
