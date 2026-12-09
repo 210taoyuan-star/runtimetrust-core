@@ -173,3 +173,21 @@ security acceptance remain FAIL CLOSED; production release remains BLOCKED.
 - No production engine, model, CRM/IAM, KMS/HSM, Edge OTA, TPM, or remote
   attestation was used. Static security has not been rescanned; global security
   remains FAIL CLOSED and production release remains BLOCKED.
+
+## Taiwan candidate module recovery check (2026-12-09)
+
+- The v3 composition references six absent private rule modules: lexicon,
+  entity scope, role permission, reason code, regulator framework, and scope
+  declaration. Each expected SHA-256 and exact path is recorded in
+  `docs/TW_V3_MISSING_MODULE_RECOVERY.md`.
+- All six paths returned 404 on the current candidate branch. Exact-name
+  searches of the connected Drive returned no results. These checks do not
+  establish that every GitHub history or external archive has been searched.
+- The recorded hashes do not contain enough information to recreate the rule
+  content. The v3 composition and manifest remain frozen and
+  `CANDIDATE_NOT_RELEASED`; no substitute module was invented.
+- If originals remain unavailable, the safe path is a separately versioned
+  candidate profile with traceable source mapping and new tests. Jurisdiction
+  rules remain private and are not part of the public protocol export.
+- The Taiwan candidate profile remains incomplete. This does not change the
+  static/global FAIL CLOSED or production BLOCKED verdicts.
