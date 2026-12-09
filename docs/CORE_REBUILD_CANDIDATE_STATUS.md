@@ -131,3 +131,22 @@ security acceptance remain FAIL CLOSED; production release remains BLOCKED.
 - Added `docs/PRIVACY_DATA_MINIMIZATION.md`: the qualification lab is limited to synthetic/public institutional-level data, purpose-and-necessity records, aggregate-only persistence, and no customer, patient, credential, or direct personal data. Public availability is not treated as blanket permission for arbitrary use. This engineering note is not a legal opinion.
 - Evidence: `evidence/qualification_lab/RECEIPT_V1_CANDIDATE_RUN_2026-12-09.json`. Privacy basis: Taiwan Personal Data Protection Act Articles 5–6, linked in the data-minimization note.
 - These candidate results do not close independent verifier approval, exhaustive JCS/cross-language conformance, production S/F/A, CRM/IAM, KMS/HSM, Edge OTA/TPM/remote attestation, static security findings, or release non-bypassability. Overall status remains FAIL CLOSED and release BLOCKED.
+
+## Product boundary correction (2026-12-09)
+
+- The product decision is explicit: the RRCA decision core, enterprise rule
+  libraries, and customer-specific integrations remain private.
+- Replaced the former open-core framing with
+  `docs/TRUST_PRODUCT_ARCHITECTURE.md`. Public release candidates are limited
+  to the receipt specification, offline verifier, shared vectors, generic
+  SDK/adapter contracts, and synthetic examples, after clean-room export and
+  independent review.
+- Updated `README.md` and `docs/PLATFORM_SCOPE_CROSS_SECTOR.md` to match.
+  `docs/OPEN_CORE_PRODUCT_ARCHITECTURE.md` is now a superseded-note pointer;
+  its former open-source runtime-gate tier must not guide publication.
+- Generic OpenClaw/MCP examples may be public after review; customer-specific
+  connectors, tenant mappings, policy logic, credentials, and deployment
+  playbooks remain private.
+- This is a documentation and boundary correction only. No public export,
+  repository visibility change, release, security rescan, or new CI run occurred.
+  Static/global acceptance stays FAIL CLOSED and release stays BLOCKED.
