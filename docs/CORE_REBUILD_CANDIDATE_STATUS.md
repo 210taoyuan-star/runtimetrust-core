@@ -101,3 +101,12 @@ of the missing private RRCA core and does not claim production readiness.
 
 Therefore this branch is an engineering candidate. Static security and global
 security acceptance remain FAIL CLOSED; production release remains BLOCKED.
+
+## Qualification lab update (2026-12-09)
+
+- Added a government public-data registry and a snapshot importer restricted to three code-level allowlisted HTTPS hosts. The importer fetches CSV in memory, persists only aggregate metadata/column names/counts and source digests, and labels the output AGGREGATED. Raw row values are not stored.
+- Successfully fetched and aggregated FSC dataset 6041 (5,293 rows, 9 columns) and Taoyuan procurement dataset 170202 (8,166 rows, 18 columns). NHI facility roster fetch returned HTTP 503; the NHI service-items endpoint was not attempted. These are public reference data only.
+- The public-data importer tests pass 3/3. Existing Taiwan candidate S/F/A flow tests pass 4/4 using synthetic providers. Direct real-Ed25519 verifier-library tests pass 5/5.
+- Verifier pin investigation: the local CLI expected offline-verifier source SHA-256 8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008. The workspace copy was 7aaeeb703359cb76951ee23e534c4d953b2c06b3488e2daceb1eb76d5c1908d8 and correctly refused startup. The GitHub branch copy hashes to the expected 8d59... value, so the observed mismatch was caused by a non-identical local inspection snapshot, not a reason to rewrite the pin.
+- The GitHub branch itself currently has no bin/rrca-verify, dist/verify-release/bin/rrca-verify, or dist/check/bin/rrca-verify path. The verifier CLI self-test is therefore still NOT RUN against the branch, and verifier distribution remains open.
+- No CI run was produced by the local tests. These results do not establish production S/F/A, independent verifier approval, bank KMS/HSM, or release acceptance.
