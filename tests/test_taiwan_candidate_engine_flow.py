@@ -46,6 +46,14 @@ class TaiwanCandidateEngineFlowTests(unittest.TestCase):
         manifest = json.loads((TW_CANDIDATE / "TW_V3_BUILD_MANIFEST.json").read_text())
         self.assertEqual(manifest["formal_status"], "CANDIDATE_NOT_RELEASED")
 
+    def test_candidate_artifact_hashes_match_manifest(self):
+        manifest = json.loads((TW_CANDIDATE / "TW_V3_BUILD_MANIFEST.json").read_text())
+        for relative, expected in manifest["outputs"].items():
+            target = TW_CANDIDATE / relative
+            self.assertTrue(target.is_file(), relative)
+            actual = hashlib.sha256(target.read_bytes()).hexdigest()
+            self.assertEqual(actual, expected, relative)
+
     def _run_flow(self, fiduciary_context):
         request = ActionRequest(
             request_id="tw-synthetic-001",
