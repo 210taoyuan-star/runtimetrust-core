@@ -150,3 +150,26 @@ security acceptance remain FAIL CLOSED; production release remains BLOCKED.
 - This is a documentation and boundary correction only. No public export,
   repository visibility change, release, security rescan, or new CI run occurred.
   Static/global acceptance stays FAIL CLOSED and release stays BLOCKED.
+
+## Cross-language verifier candidate update (2026-12-09)
+
+- Added a Node.js verifier implementation that uses the Node standard cryptographic
+  API and does not import the Python verifier. Both implementations consume the
+  same fixed, test-only Ed25519 receipt vector.
+- From the exact GitHub candidate commit, Python tests passed 8/8 and Node tests
+  passed 5/5. Both matched the fixture's JCS canonical UTF-8 bytes, SHA-256
+  `record_hash`, public-key identifier, and Ed25519 verification. Both rejected
+  the changed-record control; the Node suite also rejected a changed signature.
+- The Python CLI self-test passed. End-to-end CLI positive receipt returned
+  `VALID` (exit 0); the modified record returned `FAIL` with
+  `RECORD_HASH_MISMATCH` (exit 1).
+- Tested code commit: `1b9636ae1dae610f7aebafb8c7bc9cbf23168d74`. Evidence:
+  `evidence/qualification_lab/CROSS_LANGUAGE_VERIFIER_RUN_2026-12-09.json`.
+- This is a second implementation authored in the same engineering effort, not
+  third-party independent verification or approval. ECDSA cross-language
+  controls, multi-entry-chain parity, broad malformed-input parity,
+  fuzz/property tests, CI execution, and independent digest approval remain
+  open. No GitHub Actions run was produced.
+- No production engine, model, CRM/IAM, KMS/HSM, Edge OTA, TPM, or remote
+  attestation was used. Static security has not been rescanned; global security
+  remains FAIL CLOSED and production release remains BLOCKED.
