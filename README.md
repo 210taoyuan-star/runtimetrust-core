@@ -33,6 +33,7 @@ This repository branch is an engineering candidate and remains private. It is no
 - [Python/Node cross-language run evidence](evidence/qualification_lab/CROSS_LANGUAGE_VERIFIER_RUN_2026-12-09.json)
 - [Public-data and privacy-safe qualification lab](docs/QUALIFICATION_LAB_DATA_PLAN.md)
 - [Qualification lab evidence, including verifier source mismatch](evidence/qualification_lab/QUALIFICATION_LAB_RUN_2026-12-09.json)
+- [Taiwan candidate missing-module recovery ledger](docs/TW_V3_MISSING_MODULE_RECOVERY.md)
 - [Core rebuild candidate status and evidence boundaries](docs/CORE_REBUILD_CANDIDATE_STATUS.md)
 
 Static security and global security acceptance remain **FAIL CLOSED**. Production release remains **BLOCKED**.
