@@ -69,7 +69,7 @@ first 16 lowercase hexadecimal characters of SHA-256 over the public key's
 DER SubjectPublicKeyInfo encoding. The verifier MUST match the supplied public
 key's algorithm and key ID.
 
-The `signed_over` value MUST equal `record_hash`. The signature message is
+ECDSA-P256 signatures MUST use the ASN.1 DER encoding produced by the standard\nECDSA signature format. The `signed_over` value MUST equal `record_hash`. The signature message is
 exactly the 64 lowercase ASCII bytes of the hexadecimal `record_hash`, with no
 prefix, suffix, whitespace, or newline. `value` MUST be canonical padded
 standard Base64. Unknown algorithms, malformed signatures, mismatched key IDs,
