@@ -18,6 +18,12 @@
       "result": "4/4 positive-chain and record-tamper cross-checks passed",
       "raw_log": "evidence/receipt-vectors-python.log",
       "raw_log_sha256": "e60ba32e7ebb3b44be65936910321d8c6df356dc5b423ecd876112094570048a"
+    },
+    "npm_local_install": {
+      "command": "npm install --global --prefix /tmp/rrca-conformance/test-prefix /tmp/rrca-conformance",
+      "result": "candidate CLI installed successfully in an isolated temporary npm prefix; rrca-verify then passed all 14 vectors",
+      "raw_log": "evidence/receipt-verifier-npm-install.log",
+      "raw_log_sha256": "70c16cc1e54b0e0327ec0ba8926996cf16744b4a426125d794f10e0cb3fd1915"
     }
   },
   "sha256": {
@@ -26,7 +32,8 @@
     "vectors/receipt-v1.json": "f2458104a090bc784e67d3a0ea17fc1a1dd04cdd3c83ae99b25fb1be79118f8a",
     "tools/verify_receipt_v1.mjs": "839242398c456c8ec955f136089af45eaecbce60737bc800a6ec4e2f4d0d0a41",
     "tools/check_receipt_vectors.py": "d6aea83549564cbdda1a1524b3b93ad47bc521f83f5414a33322f5dbdac78ed7",
-    "docs/RECEIPT_60_SECOND_START.md": "0d999507f9a8bc68738527519531e14a2b4ea73f3851b0c86e55fc365680bd24"
+    "docs/RECEIPT_60_SECOND_START.md": "e2ef764cd903bc876687091c75f13bbc3fb0564a25a6046eb544026c36a19bc4",
+    "package.json": "b9aaeaa02812e18c3279019fe525338e1cf95a548a0f1f120c8cedf99327bfbe"
   },
   "not_established": {
     "third_party_independent_implementation": "NOT_OBTAINED",

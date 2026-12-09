@@ -2,27 +2,27 @@
 
 This quick start exercises the **format and offline verifier** with synthetic fixtures. It does not connect an Agent to the private RRCA decision core and is not production evidence.
 
-## 1. Run the full format check
-
-From the repository root, run:
+From a clean repository checkout, run this one-liner at the repository root:
 
 ```sh
-node tools/verify_receipt_v1.mjs --vectors vectors/receipt-v1.json
+npm install --global . && rrca-verify --vectors vectors/receipt-v1.json
 ```
 
-The command needs only Node.js and the files in this repository; the reference verifier has no npm dependencies. A successful candidate run prints `14/14 vectors passed`.
+The candidate package has no npm dependencies. Node.js 24 or later is required by this candidate; only Node.js v24.22.3 has been exercised so far. Expected result: `14/14 vectors passed`.
 
-## 2. Verify a receipt your service produced
+The package is marked private and has not been published to npm. This install command uses the checked-out repository; it does not download an unreviewed verifier. Do not remove the private publication guard until release approval and the independent verifier pin are complete.
+
+## Verify a receipt your service produced
 
 Give the verifier the receipt JSON and an operator-trusted keyset JSON:
 
 ```sh
-node tools/verify_receipt_v1.mjs path/to/receipt.json path/to/trusted-keyset.json
+rrca-verify path/to/receipt.json path/to/trusted-keyset.json
 ```
 
 Exit code `0` means the whole supplied receipt chain passed the v1 format, hash, link, and signature checks against that keyset. Exit code `1` means verification failed. Exit code `2` means the command or required files could not be used. A valid signature does not prove that the signer was authorized, the decision was correct, or the receipt is fresh; those claims need separate trusted policy and evidence.
 
-## 3. Implement the producer at the action boundary
+## Implement the producer at the action boundary
 
 A framework adapter should do only these format operations after the authorized decision core returns its native decision:
 
@@ -34,4 +34,4 @@ The verifier consumes the receipt separately and needs no model, framework, netw
 
 ## Adoption boundary
 
-The format and offline verifier are framework-neutral. A three-line LangChain, LiteLLM, or OpenClaw middleware is not included in this conformance kit: it requires a real, authorized `RrcaGateway` integration and fail-closed execution tests. Until those exist, describe this kit as an offline receipt-format verifier, not as an Agent safety shell.
+The format and offline verifier are framework-neutral. A one-line OpenClaw/MCP guard that blocks a real high-risk action and produces a receipt is not included: it requires the real, authorized `RrcaGateway` integration and fail-closed execution tests. Until those exist, describe this package as an offline receipt-format verifier, not as an Agent safety shell.
