@@ -1,0 +1,30 @@
+name: reconstructed-gateway-contract
+
+on:
+  push:
+    branches:
+      - audit/core-rebuild-candidate-v01
+    paths:
+      - "rrca_core/**"
+      - "tests/test_reconstructed_gateway_contract.py"
+      - ".github/workflows/reconstructed-gateway-contract.yml"
+  pull_request:
+    paths:
+      - "rrca_core/**"
+      - "tests/test_reconstructed_gateway_contract.py"
+      - ".github/workflows/reconstructed-gateway-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run synthetic gateway contract checks
+        run: python -m unittest tests.test_reconstructed_gateway_contract -v
