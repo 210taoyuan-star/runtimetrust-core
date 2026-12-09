@@ -34,6 +34,7 @@ This repository branch is an engineering candidate and remains private. It is no
 - [Public-data and privacy-safe qualification lab](docs/QUALIFICATION_LAB_DATA_PLAN.md)
 - [Qualification lab evidence, including verifier source mismatch](evidence/qualification_lab/QUALIFICATION_LAB_RUN_2026-12-09.json)
 - [Taiwan candidate missing-module recovery ledger](docs/TW_V3_MISSING_MODULE_RECOVERY.md)
+- [Private core extraction discovery](evidence/qualification_lab/CORE_EXTRACTION_DISCOVERY_2026-12-09.json)
 - [Core rebuild candidate status and evidence boundaries](docs/CORE_REBUILD_CANDIDATE_STATUS.md)
 
 Static security and global security acceptance remain **FAIL CLOSED**. Production release remains **BLOCKED**.
