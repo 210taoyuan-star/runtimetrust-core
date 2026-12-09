@@ -6,6 +6,9 @@ on:
       - audit/core-rebuild-candidate-v01
     paths:
       - "rrca_core/**"
+      - "rule_ladder.py"
+      - "vr12_fiduciary_l1.py"
+      - "tests/test_core_import_fail_closed.py"
       - "tests/test_reconstructed_gateway_contract.py"
       - ".github/workflows/reconstructed-gateway-contract.yml"
   pull_request:
@@ -27,4 +30,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run synthetic gateway contract checks
-        run: python -m unittest discover -s tests -p "test_reconstructed_gateway_contract.py" -v
+        run: |
+          python -m unittest discover -s tests -p "test_reconstructed_gateway_contract.py" -v
+          python -m unittest discover -s tests -p "test_core_import_fail_closed.py" -v
