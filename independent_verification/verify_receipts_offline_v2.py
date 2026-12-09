@@ -84,9 +84,13 @@ def canonical(obj: Any) -> bytes:
         if isinstance(value, str):
             return quote(value)
         if isinstance(value, int):
-            if abs(value) > 9007199254740991:
-                raise ValueError("JCS_UNSAFE_INTEGER")
-            return str(value)
+            if abs(value) <= 9007199254740991:
+                return str(value)
+            try:
+                binary64 = float(value)
+            except OverflowError as exc:
+                raise ValueError("JCS_NUMBER_OUT_OF_RANGE") from exc
+            return number(binary64)
         if isinstance(value, float):
             return number(value)
         if isinstance(value, list):
