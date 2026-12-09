@@ -20,7 +20,7 @@ if (PROJECT_ROOT / "independent_verification").is_dir():
     sys.path.insert(0, str(PROJECT_ROOT))
 EXPECTED_SOURCE_SHA256 = {
     "independent_verification/verify_receipts_offline_v2.py":
-        "e7b312cdbb38c7da174a05224fba69d1f20981bdff8deb092304bcf3cc754414",
+        "6974b49a0a65626feeccaa023b2b3df2b8449125bd9fa5c9d9cd3e1596e65d5b",
 }
 MAX_INPUT_BYTES = 16 * 1024 * 1024
 
