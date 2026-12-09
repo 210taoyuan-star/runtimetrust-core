@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if (PROJECT_ROOT / "independent_verification").is_dir():
+    sys.path.insert(0, str(PROJECT_ROOT))
 EXPECTED_SOURCE_SHA256 = {
     "independent_verification/verify_receipts_offline_v2.py":
         "8d59c6bf1b3824fc750b225d9edadb613636b6c397deafdca14a10a5ad08b008",
