@@ -1,0 +1,31 @@
+{
+  "spec": "rrca-public-data-snapshot-provenance-v1",
+  "status": "FETCHED_AND_AGGREGATED_PUBLIC_REFERENCE",
+  "source_id": "tycg-procurement-cases-2022-2024-v1",
+  "agency": "Taoyuan City Government, Taiwan",
+  "dataset_id": "170202",
+  "resource_id": null,
+  "source_url": "https://opendata.tycg.gov.tw/api/dataset/b1c17d6e-571a-414f-ae07-8912bfc94211/resource/f6e6064d-8352-4b18-9e46-0fa559bc9b8c/download",
+  "final_url": "https://opendata.tycg.gov.tw/api/dataset/b1c17d6e-571a-414f-ae07-8912bfc94211/resource/f6e6064d-8352-4b18-9e46-0fa559bc9b8c/download",
+  "license": "Open Government Data License v1",
+  "source_data_class": "PUBLIC_REFERENCE",
+  "stored_data_class": "AGGREGATED",
+  "raw_payload_persisted": false,
+  "fetched_at_utc": "2026-12-09T03:02:17.877842+00:00",
+  "source_last_modified": null,
+  "etag": null,
+  "content_type": "text/csv;charset=UTF-8",
+  "raw_source_byte_length": 2881928,
+  "raw_source_sha256": "ac23d27db9b0329f6c10d732ea7ac2dc5a9e992cf50d020a220ab919363e010a",
+  "aggregate_byte_length": 1055,
+  "aggregate_sha256": "099457ba3c3b15fcdf1994b4ca3cd76042b314e96e6f23793870a9d3bb1cbcf6",
+  "use_limits": [
+    "Historical procurement workflow tests only",
+    "Not current procurement status or authorization"
+  ],
+  "not_claimed": [
+    "A SHA-256 digest records the downloaded bytes; it is not an agency signature.",
+    "This snapshot is public reference data, not customer identity or authorization evidence.",
+    "This fetch does not establish legal approval or production suitability."
+  ]
+}
