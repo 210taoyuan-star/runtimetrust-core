@@ -5,7 +5,7 @@ Status: Architecture direction; candidate, not production acceptance
 
 ## Position
 
-Runtime Trust is intended as a sector-neutral trust and assurance layer for high-impact AI and automated actions. It is a foundation beneath applications and agent frameworks, not a banking product. A vertical profile supplies sector-specific policy and evidence inputs; it does not redefine the shared trust invariants.
+Runtime Trust is intended as a sector-neutral trust and assurance foundation beneath applications and agent frameworks. It is not a banking product. A vertical profile supplies sector-specific policy and evidence inputs; it does not redefine the shared trust invariants.
 
 The first Taiwan financial profile is one candidate integration path. It does not limit the platform to financial institutions and does not establish production readiness in any sector.
 
@@ -35,6 +35,14 @@ These are platform-level properties. Domain-specific rules must be attached thro
 
 The table describes candidate integration requirements, not a claim that one policy can be reused across all sectors. Each profile must specify its own legal scope, authority sources, data contracts, decision cases, and versioned acceptance evidence.
 
+## Adoption requirements: foundation and easy entry
+
+The CUDA lesson is a durable, low-level interface and useful toolchain that many higher-level frameworks can target. For Runtime Trust, that means a producer-agnostic receipt specification, independently implementable offline verifier, cross-language test vectors, conformance tests, stable SDK interfaces, and complete documentation. Adoption should not require adopting a private decision engine.
+
+The OpenClaw lesson is a low-friction local start and useful integrations. The target first-run experience is one install command and a visible under-60-second demonstration: a safe action proceeds; a high-risk action is stopped; a receipt is produced; changing one field is rejected by the real verifier. Agent-framework and MCP adapters should be optional, thin, and attached at the execution boundary. Missing assessment, identity/authority, signing, verifier, or policy evidence stops the action.
+
+These are acceptance targets, not claims that the first-run path or adapters are implemented. Do not mark them complete until a clean checkout runs the flow with the actual approved verifier and captures logs.
+
 ## Candidate qualification path
 
 A profile may be described as a candidate when its scope, schemas, source references, explicit assumptions, and synthetic positive/negative controls are reviewable and reproducible. Candidate status does not mean a production integration, legal compliance determination, customer deployment, or approval by a bank, hospital, company, agency, or regulator.
@@ -50,7 +58,7 @@ Do not infer that an internal threshold is legally prescribed. Do not use an una
 
 ## Promotion and adoption
 
-The portable foundation is the receipt specification, independent verifier, interoperability vectors, and stable integration contracts. Framework adapters and sector profiles can be added without requiring every adopter to use a private decision engine. Open-source release and repository visibility are separate publication decisions; this document does not change repository visibility.
+The portable foundation is the receipt specification, independent verifier, interoperability vectors, conformance tests, and stable integration contracts. Framework adapters and sector profiles can be added without requiring every adopter to use a private decision engine. Open-source release and repository visibility are separate publication decisions; this document does not change repository visibility.
 
 ## Acceptance boundary
 
