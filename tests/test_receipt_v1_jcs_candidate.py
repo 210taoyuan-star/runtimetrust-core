@@ -1,11 +1,14 @@
 import base64
+import json
+import tempfile
+from pathlib import Path
 import math
 import struct
 import unittest
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from independent_verification.verify_receipts_offline_v2 import (
-    SPEC_VERSION, canonical, public_key_info_from_key, record_hash, verify,
+    SPEC_VERSION, canonical, load_public_key, public_key_info_from_key, record_hash, verify,
 )
 
 
@@ -58,6 +61,26 @@ class ReceiptV1JCSCandidateTests(unittest.TestCase):
     def test_integer_tokens_follow_binary64_rounding(self):
         self.assertEqual(canonical(9007199254740992), b"9007199254740992")
         self.assertEqual(canonical(9007199254740993), b"9007199254740992")
+
+    def test_shared_cross_language_vector(self):
+        vector_path = Path(__file__).parent / "vectors" / "receipt-v1" / "cross-language.json"
+        vector = json.loads(vector_path.read_text(encoding="utf-8"))
+        body = {
+            "record": vector["record"],
+            "seq": vector["entry"]["seq"],
+            "prev_hash": vector["entry"]["prev_hash"],
+        }
+        self.assertEqual(canonical(body).decode("utf-8"), vector["canonical_body_utf8"])
+        self.assertEqual(
+            record_hash(vector["record"], vector["entry"]["seq"], vector["entry"]["prev_hash"]),
+            vector["record_hash"],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            public_key_path = Path(directory) / "public.pem"
+            public_key_path.write_text(vector["public_key_pem"], encoding="ascii")
+            result = verify(
+                [vector["entry"]], load_public_key(public_key_path), vector["anchors"])
+        self.assertEqual(result["findings"], [])
 
     def _signed_entry(self):
         key = Ed25519PrivateKey.generate()
