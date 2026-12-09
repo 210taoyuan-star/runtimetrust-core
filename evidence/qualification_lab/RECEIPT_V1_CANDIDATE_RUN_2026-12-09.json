@@ -1,0 +1,72 @@
+{
+  "spec": "rrca-receipt-v1-candidate-acceptance-v1",
+  "run_id": "RECEIPT-V1-CANDIDATE-2026-12-09-01",
+  "date": "2026-12-09",
+  "branch": "audit/core-rebuild-candidate-v01",
+  "tested_commit": "a0a099a2a1eb177ee45ec7a17142a63b8b879a10",
+  "status": "CANDIDATE_CONFORMANCE_TESTS_PASS_APPROVAL_PENDING",
+  "selected_format": "runtimetrust-receipt-v1",
+  "legacy_format_disposition": "rrca.receipt.v1.7 remains separate, frozen, and incompatible; no fallback or relabeling",
+  "files": {
+    "specification": "docs/RECEIPT_SPEC.md",
+    "verifier_source": "independent_verification/verify_receipts_offline_v2.py",
+    "verifier_source_sha256": "e7b312cdbb38c7da174a05224fba69d1f20981bdff8deb092304bcf3cc754414",
+    "cli": "bin/rrca-verify",
+    "cli_sha256": "f6d5b5bfceb863602a161cc83e667fe8b93b0ba2d8779c6255b007a392599f1a",
+    "vectors_and_tests": "tests/test_receipt_v1_jcs_candidate.py"
+  },
+  "tests": {
+    "command": "PYTHONPATH=/tmp/rrca-final python3 -m unittest discover -s /tmp/rrca-final/tests -v",
+    "result": "PASS",
+    "passed": 6,
+    "coverage": [
+      "RFC 8785 Appendix B binary64 samples",
+      "JCS UTF-16 key order and UTF-8",
+      "invalid values",
+      "strict entry and anchor shape",
+      "noncanonical signature Base64 rejection",
+      "positive receipt control"
+    ]
+  },
+  "cli_controls": [
+    {
+      "control": "positive real CLI receipt; Ed25519; multilingual record; JCS numeric value; matching anchor",
+      "result": "VALID",
+      "exit_code": 0
+    },
+    {
+      "control": "tampered record with original signature",
+      "result": "FAIL_RECORD_HASH_MISMATCH",
+      "exit_code": 1
+    },
+    {
+      "control": "--self-test-tamper with generated Ed25519 test key",
+      "result": "PASS",
+      "exit_code": 0
+    },
+    {
+      "control": "one-byte source mutation",
+      "result": "FAIL_CLOSED_SOURCE_HASH_MISMATCH",
+      "exit_code": 70
+    }
+  ],
+  "limitations": [
+    "JCS test set is candidate coverage, not exhaustive RFC 8785 or independent cross-language conformance.",
+    "The verifier source digest and CLI SHA-256 are implementation values, not independent approval pins.",
+    "Anchor objects are unsigned operator-supplied data; this CLI does not prove anchor provenance or external custody.",
+    "No production S/F/A core, model service, CRM/IAM, bank KMS/HSM, Edge OTA, TPM, or remote attestation was tested.",
+    "No GitHub Actions CI run was claimed."
+  ],
+  "verdicts": {
+    "receipt_spec_choice": "CANDIDATE_SELECTED",
+    "verifier_cli": "CANDIDATE_EXECUTABLE_AND_TESTED",
+    "independent_verifier_approval": "NOT_VERIFIED",
+    "repository_static_security": "FAIL",
+    "global_security_acceptance": "FAIL_CLOSED",
+    "production_release": "BLOCKED"
+  },
+  "references": [
+    "https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B",
+    "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021"
+  ]
+}
