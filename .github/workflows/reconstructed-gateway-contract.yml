@@ -10,6 +10,7 @@ on:
       - "vr12_fiduciary_l1.py"
       - "tests/test_core_import_fail_closed.py"
       - "tests/test_existing_engine_adapter.py"
+      - "tests/test_taiwan_candidate_engine_flow.py"
       - "tests/test_reconstructed_gateway_contract.py"
       - ".github/workflows/reconstructed-gateway-contract.yml"
   pull_request:
@@ -39,3 +40,4 @@ jobs:
           python -m unittest discover -s tests -p "test_reconstructed_gateway_contract.py" -v
           python -m unittest discover -s tests -p "test_core_import_fail_closed.py" -v
           python -m unittest discover -s tests -p "test_existing_engine_adapter.py" -v
+          python -m unittest discover -s tests -p "test_taiwan_candidate_engine_flow.py" -v
