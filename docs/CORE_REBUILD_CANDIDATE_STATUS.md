@@ -47,6 +47,28 @@ of the missing private RRCA core and does not claim production readiness.
   can force BLOCK; a pack cannot grant ALLOW, run code, import modules, or
   invoke tools. Core and framework adapters stay separately versioned.
 
+## Taiwan starting profile
+
+- An isolated CI flow now loads the candidate TW v3 threshold and fiduciary modules
+  by their recorded hashes and calls the repository's actual S, F, and A decision
+  functions through `ExistingEngineAdapter` and `RrcaGateway`.
+- Positive control: synthetic low-risk inputs produce ALLOW and call only the
+  synthetic executor after test signing and verification. Negative control:
+  candidate Taiwan suitability inputs producing F3 result in BLOCK with no
+  executor call.
+- Recorded module hashes are threshold
+  `202622de72225a9309b2f66f0471391d401487aeb45c7dd0b9736e4c039f3643`,
+  fiduciary `d2c563245d6a0e989ef5e4f9cfd94fb5884583d3b9b6faa9605783a452adc6d9`,
+  and composition `aa92da7ea639b6398f8d0cf6892f70c0725de8f63f6c51486f7a9fdd06db383b`.
+- This is candidate-profile integration evidence only. The builder manifest is
+  still `CANDIDATE_NOT_RELEASED`; the composition retains six module references
+  whose files are absent. The approval record itself states it is not bank or
+  regulatory approval. CI uses synthetic S probabilities, A identity/policy,
+  KMS, verifier, and executor; no bank system or ledger is touched.
+- The repository contains no production model weights/service. Its model
+  registry marks the only entry `POC_BASELINE` with a test hash. Therefore the
+  Taiwan candidate flow does not complete production S/F/A acceptance.
+
 ## Not implemented or verified
 
 - The private S/F/A engine and production provider integrations do not exist in
