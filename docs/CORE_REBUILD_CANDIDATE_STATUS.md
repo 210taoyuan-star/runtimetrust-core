@@ -191,3 +191,20 @@ security acceptance remain FAIL CLOSED; production release remains BLOCKED.
   rules remain private and are not part of the public protocol export.
 - The Taiwan candidate profile remains incomplete. This does not change the
   static/global FAIL CLOSED or production BLOCKED verdicts.
+
+## Private core extraction discovery (2026-12-09)
+
+- Read-only recursive tree inventory covered all 32 branches in
+  `runtimetrust-core`. The default `main` contains only `README.md`.
+- The only branch tree containing `rrca_core/` is
+  `audit/core-rebuild-candidate-v01`; its gateway/adapter is the reconstructed
+  candidate, not an original private core package.
+- The `codex/bank-poc-vnext-0.1` through `0.3` branches contain
+  `bank_poc_vnext` extensions. Their README says they wrap the frozen demo
+  safety core and do not replace the S-axis core, signer, or verifier.
+- `runtimetrust-core-test` is private and empty (size 0; no branches). No files
+  were copied or committed there because the requested real core was not found.
+- Discovery evidence:
+  `evidence/qualification_lab/CORE_EXTRACTION_DISCOVERY_2026-12-09.json`.
+  The missing input remains an actual private core location/package plus an
+  independently controlled approval pin. No L1 completion is claimed.
