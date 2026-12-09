@@ -101,6 +101,25 @@ def validate_policy_pack(raw: bytes, expected_sha256: str) -> dict:
     return pack
 
 
+def _restriction_matches(rule: Mapping[str, Any], request: dict) -> bool:
+    actual = {
+        "action_name": request["action"].get("name"),
+        "resource_type": request["resource"].get("type"),
+        "jurisdiction": request["context"].get("jurisdiction"),
+        "channel": request["context"].get("channel"),
+    }
+    for key, expected in rule["when"].items():
+        value = actual[key]
+        if value is None:
+            return False
+        if isinstance(expected, list):
+            if value not in expected:
+                return False
+        elif value != expected:
+            return False
+    return True
+
+
 @dataclass(frozen=True)
 class KMSBinding:
     binding_id: str
@@ -175,6 +194,12 @@ class RrcaGateway:
             axes[axis] = dict(result)
 
         route = max((item["route"] for item in axes.values()), key=_ROUTES.__getitem__)
+        matched_restrictions = [
+            rule["id"] for rule in self.pack["restrictions"]
+            if _restriction_matches(rule, action)
+        ]
+        if matched_restrictions:
+            route = "BLOCK"
         body = {
             "schema": "rrca.decision-receipt.candidate.v1",
             "request": action,
@@ -185,6 +210,7 @@ class RrcaGateway:
             },
             "axes": axes,
             "decision": route,
+            "matched_policy_restrictions": matched_restrictions,
             "kms_binding": {
                 "binding_id": self.binding.binding_id,
                 "key_id": self.binding.key_id,
