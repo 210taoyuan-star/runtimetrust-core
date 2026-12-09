@@ -32,6 +32,18 @@ All profiles use the same core contract:
 
 These are platform-level properties. Domain-specific rules must be attached through versioned profiles with their own traceable sources and tests.
 
+## Publication boundary
+
+The shared trust contract is an interoperable interface, not a decision to
+open-source the RRCA runtime. The RRCA decision core, enterprise rule
+libraries, and customer-specific integrations remain private. Public
+dissemination is limited to reviewed protocol and tooling artifacts such as the
+receipt specification, offline verifier, shared vectors, generic SDK/adapter
+contracts, and synthetic examples. Public community packs, if released, are
+data-only and cannot contain enterprise or customer rules. Publication requires
+a clean-room export to a separate public repository; this private repository
+and its history must remain private.
+
 ## Candidate vertical profiles
 
 | Profile | Typical governed actions | Required profile evidence | Current status |
