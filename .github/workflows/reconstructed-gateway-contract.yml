@@ -14,6 +14,9 @@ on:
   pull_request:
     paths:
       - "rrca_core/**"
+      - "rule_ladder.py"
+      - "vr12_fiduciary_l1.py"
+      - "tests/test_core_import_fail_closed.py"
       - "tests/test_reconstructed_gateway_contract.py"
       - ".github/workflows/reconstructed-gateway-contract.yml"
   workflow_dispatch:
@@ -29,7 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run synthetic gateway contract checks
+      - name: Run gateway and import fail-closed regressions
         run: |
           python -m unittest discover -s tests -p "test_reconstructed_gateway_contract.py" -v
           python -m unittest discover -s tests -p "test_core_import_fail_closed.py" -v
