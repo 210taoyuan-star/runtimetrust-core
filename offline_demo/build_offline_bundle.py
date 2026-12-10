@@ -6,7 +6,7 @@ import json
 import os
 import platform
 import shutil
-import subprocess
+import subprocess  # nosec B404 -- bounded packaging step invokes fixed local Python/pip only
 import sys
 import zipfile
 from pathlib import Path
@@ -143,7 +143,9 @@ def main() -> None:
         [sys.executable, "-m", "pip", "download", "--only-binary=:all:",
          "-r", str(requirements), "-d", str(wheelhouse)],
         check=True,
-    )
+        shell=False,
+        timeout=600,
+    )  # nosec B603 -- fixed sys.executable, fixed argv, repo-owned requirements
 
     meta = {
         "platform": platform.platform(),
@@ -164,8 +166,8 @@ def main() -> None:
     (bundle / "INSTALL_OFFLINE.command").write_text(INSTALLER, encoding="utf-8")
     (bundle / "RUN_OFFLINE.command").write_text(RUNNER, encoding="utf-8")
     (bundle / "README.md").write_text(README, encoding="utf-8")
-    os.chmod(bundle / "INSTALL_OFFLINE.command", 0o755)
-    os.chmod(bundle / "RUN_OFFLINE.command", 0o755)
+    os.chmod(bundle / "INSTALL_OFFLINE.command", 0o700)
+    os.chmod(bundle / "RUN_OFFLINE.command", 0o700)
 
     manifest = {}
     for p in sorted(bundle.rglob("*")):
