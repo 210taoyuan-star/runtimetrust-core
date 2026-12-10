@@ -153,6 +153,16 @@ ess_cert_id_alg = sha256
 
     def test_T14_policy(self): self.check("FAIL", policy_oid="1.3.6.1.4.1.55555.1.2")
     def test_T15_missing_crl(self): self.check("INCOMPLETE", crl_file=None)
+    def test_T16_untrusted_openssl_path_refused(self):
+        result = verify_response(
+            self.response, self.imprint, ca_file=self.p/"root.pem",
+            crl_file=self.p/"good.crl", policy_oid=OID,
+            earliest=self.earliest, latest=self.latest,
+            openssl="/tmp/untrusted-openssl")
+        self.assertEqual(
+            (result["status"], result["code"]),
+            ("FAIL", "TSA_OPENSSL_PATH_UNTRUSTED"), result)
+        self.assertFalse(result["production_approved"])
 
 if __name__ == "__main__":
     unittest.main()
