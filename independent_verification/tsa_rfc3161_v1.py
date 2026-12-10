@@ -41,7 +41,7 @@ def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
             # Explicit operator trust store, no system trust paths or AIA retrieval.
             (p/"trust.pem").write_bytes(Path(ca_file).read_bytes() + b"\n" + Path(crl_file).read_bytes())
             def run(*args):
-                return subprocess.run([TRUSTED_OPENSSL, *args], capture_output=True, timeout=10,
+                return subprocess.run([TRUSTED_OPENSSL, *args], capture_output=True, timeout=10,  # nosec B603 -- fixed executable and argv-only verifier
                                       env={"PATH":"/usr/bin:/bin","LC_ALL":"C","TZ":"UTC","SSL_CERT_DIR":str(p/"empty-ca"),"SSL_CERT_FILE":str(p/"trust.pem"),"OPENSSL_CONF":"/dev/null"},
                                       cwd=directory, check=False)  # nosec B603 -- fixed executable, argv-only constants, isolated cwd/env
             r = run("ts","-verify","-in","reply.der","-digest",imprint.hex(),
