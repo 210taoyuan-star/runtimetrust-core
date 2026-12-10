@@ -44,7 +44,8 @@ def main():
                 page.goto(f"http://127.0.0.1:{control.server_port}/")
                 expect(page.get_by_role("heading",name="RRCA Enterprise Control Center")).to_be_visible()
                 expect(page.locator("#key")).to_contain_text(pub)
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),"horizontal viewport overflow"
+                if not page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"):
+                    raise AssertionError("horizontal viewport overflow")
                 expect(page.locator("#wlog")).to_contain_text("MATCHED")
                 for case in ("baseline","unsuitable","missing","retirement","authority-denied","safety-block","replay","direct"):
                     page.locator("#scenario").select_option(case)

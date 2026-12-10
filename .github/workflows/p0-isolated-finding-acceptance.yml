@@ -1,0 +1,61 @@
+name: P0 isolated finding acceptance
+
+on:
+  push:
+    branches: ['audit/p0-*']
+    paths:
+      - 'tests/linux_uid_boundary_acceptance.py'
+      - 'browser_tests/control_center_e2e.py'
+      - '.github/workflows/p0-isolated-finding-acceptance.yml'
+  pull_request:
+    branches: ['audit/global-acceptance-gate-v01']
+    paths:
+      - 'tests/linux_uid_boundary_acceptance.py'
+      - 'browser_tests/control_center_e2e.py'
+      - '.github/workflows/p0-isolated-finding-acceptance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  static-scan:
+    uses: ./.github/workflows/repository-static-audit.yml
+    permissions:
+      contents: read
+
+  linux-uid-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install 'cryptography==47.0.0'
+      - name: Run required Linux UID boundary acceptance
+        run: sudo "$(command -v python)" tests/linux_uid_boundary_acceptance.py
+
+  browser-chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install 'cryptography==47.0.0' 'playwright==1.51.0'
+      - run: python -m playwright install --with-deps chromium
+      - name: Run Chromium control-center acceptance
+        env:
+          RRCA_BROWSER_PROFILE: chromium-desktop
+        run: python -m browser_tests.control_center_e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p0-isolated-finding-browser-evidence
+          path: browser-evidence/
+          if-no-files-found: warn
