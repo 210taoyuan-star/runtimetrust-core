@@ -62,7 +62,7 @@ class SeverityLadderArtifactTests(unittest.TestCase):
             "import rule_ladder;"
             "doc=json.loads(severity.read_text(encoding='utf-8'));"
             "pairs=[(f,c,e) for f,cs in doc['payload']['in_code_copies'].items() "
-            "for c,e in cs.items()];"
+            "for c,e in cs.items()];\n"
             "if not all(rule_ladder.ladder(f,c)==e for f,c,e in pairs):\n"
             " raise SystemExit('LADDER_ROUND_TRIP_FAILED')\n"
             "print(len(pairs))"
