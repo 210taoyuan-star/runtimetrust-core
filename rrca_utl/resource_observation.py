@@ -26,7 +26,7 @@ def observe(scenario):
     env.update(PYTHONPATH=str(ROOT),PYTHONNOUSERSITE="1",PYTHONDONTWRITEBYTECODE="1")
     p=subprocess.Popen([sys.executable,"-m","rrca_utl.virtual_bank_lab","--public-key",public_hex(key.public_key())],  # nosec B603 -- fixed synthetic module and allowlisted scenario
                        cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,
-                       shell=False)  # nosec B603 -- fixed module and argv; scenario is allowlisted
+                       shell=False)
     try:
         if not select.select([p.stdout],[],[],5)[0]:raise RuntimeError("RESOURCE_START_TIMEOUT")
         port=int(p.stdout.readline().strip())
