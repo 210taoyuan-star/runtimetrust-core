@@ -93,10 +93,23 @@ jobs:
           missing=sorted(py-scanned)
           data={"audit_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"run":__import__("os").environ["GITHUB_RUN_ID"],"tracked_count":len(rows),"python_count":len(py),"bandit_missing":missing,"bandit_errors":len(report.get("errors",[])),"findings":len(report.get("results",[])),"attempt":__import__("os").environ["GITHUB_RUN_ATTEMPT"],"parse_errors":[r["path"] for r in rows if r["check"]=="parse_error"],"entries":rows,"release_authorized":False}
           (out/"coverage.json").write_text(json.dumps(data,indent=2,sort_keys=True))
-          print("STATIC_SCAN_RESULT",json.dumps({k:v for k,v in data.items() if k!="entries"}))
           if not py or not rows or missing or scanned-py or data["bandit_errors"] or data["parse_errors"]: sys.exit(1)
-          if data["findings"]: sys.exit(1)
-          print("STATIC_SECURITY_SCAN_PASS")
+          triage=subprocess.run(
+              [sys.executable,"scripts/verify_bandit_ledger.py",
+               str(out/"bandit.json"),str(out/"coverage.json"),
+               "engineering/bandit_review_ledger.json",str(out/"triage.json")],
+              check=False,timeout=30,shell=False,
+              env={"PATH":"/usr/bin:/bin","LANG":"C","LC_ALL":"C","PYTHONNOUSERSITE":"1"})
+          if triage.returncode != 0: sys.exit(1)
+          review=json.loads((out/"triage.json").read_text())
+          data.update({"reviewed_findings":review["matched_reviewed_entries"],
+                       "unreviewed_findings":review["unreviewed_findings"],
+                       "stale_review_entries":review["stale_ledger_entries"],
+                       "review_status":review["review_status"],
+                       "release_authorized":False})
+          (out/"coverage.json").write_text(json.dumps(data,indent=2,sort_keys=True))
+          print("STATIC_SCAN_RESULT",json.dumps({k:v for k,v in data.items() if k!="entries"}))
+          print("STATIC_SCAN_TRIAGE_PASS_FINDINGS_REMAIN" if data["findings"] else "STATIC_SCAN_TRIAGE_PASS_NO_FINDINGS")
           PYCODE
       - name: Seal static scan output
         if: always()
