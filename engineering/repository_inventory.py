@@ -20,6 +20,8 @@ def trusted_git():
     return str(p)
 
 def git(*args):
+    if any(type(arg) is not str for arg in args):
+        raise ValueError("GIT_ARGUMENT_INVALID")
     fixed = {
         ("rev-parse", "HEAD"),
         ("status", "--porcelain", "--untracked-files=all"),
