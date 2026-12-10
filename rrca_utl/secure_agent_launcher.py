@@ -56,4 +56,4 @@ def launch_agent(entry,*,read_roots,write_roots=(),args=(),timeout=15):
     return subprocess.run([sys.executable,"-I","-S","-c",_BOOTSTRAP,trusted_root],  # nosec B603 -- fixed bootstrap and bounded trusted roots
         input=json.dumps(cfg)+"\n",text=True,capture_output=True,close_fds=True,
         cwd="/",env={"PATH":"/usr/bin:/bin","LANG":"C","PYTHONDONTWRITEBYTECODE":"1"},
-        timeout=timeout,check=False,shell=False)  # nosec B603 -- operator-trusted roots, fixed bootstrap and bounded argv
+        timeout=timeout,check=False,shell=False)
