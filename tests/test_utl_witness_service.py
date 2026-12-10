@@ -2,7 +2,7 @@ from rrca_utl.sqlite_lifecycle import managed_db
 import hashlib
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 -- launches a fixed synthetic local witness service
 import sys
 import tempfile
 import unittest
@@ -25,7 +25,10 @@ class WitnessServiceTests(unittest.TestCase):
         WitnessStore(self.db,key=self.key,archive_id="lab",writer_key=self.pub,create=True)
         self.proc=None;self.addCleanup(self.stop);self.start()
     def start(self):
-        self.proc=subprocess.Popen([sys.executable,"-m","rrca_utl.witness_service","--db",str(self.db),"--key",str(self.kpath),"--archive","lab","--writer-key",self.pub,"--port","0"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,env={**os.environ,"RRCA_WITNESS_TOKEN":self.secret})
+        self.proc=subprocess.Popen([sys.executable,"-m","rrca_utl.witness_service","--db",str(self.db),"--key",str(self.kpath),"--archive","lab","--writer-key",self.pub,"--port","0"],  # nosec B603 -- fixed module/args, local fixtures, no shell
+            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,
+            cwd=Path(__file__).resolve().parents[1],
+            env={"PATH":"/usr/bin:/bin","LANG":"C","PYTHONPATH":str(Path(__file__).resolve().parents[1]),"PYTHONNOUSERSITE":"1","PYTHONDONTWRITEBYTECODE":"1","RRCA_WITNESS_TOKEN":self.secret},shell=False)
         self.assertTrue(select.select([self.proc.stdout],[],[],10)[0])
         info=json.loads(self.proc.stdout.readline());self.assertEqual(info["public_key"],self.wpub)
         self.client=WitnessClient(info["port"],secret=self.secret,expected_key=self.wpub,archive_id="lab")
