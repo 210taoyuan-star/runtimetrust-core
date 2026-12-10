@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-import subprocess
+import subprocess  # nosec B404 -- launches the fixed interpreter on generated fixture trees
 import sys
 import tempfile
 import unittest
@@ -42,8 +42,8 @@ class SeverityLadderArtifactTests(unittest.TestCase):
             'import rule_ladder;'
             'print(rule_ladder.ladder("vr12_fiduciary_l1.py","FSEV"))'
         ) % (base / "runtime")
-        cp = subprocess.run(
-            [sys.executable, "-c", script], capture_output=True, text=True
+        cp = subprocess.run(  # nosec B603 -- fixed interpreter and generated test script, no shell
+            [sys.executable, "-c", script], capture_output=True, text=True, timeout=30, shell=False
         )
         td.cleanup()
         return cp
@@ -63,13 +63,13 @@ class SeverityLadderArtifactTests(unittest.TestCase):
             "doc=json.loads(severity.read_text(encoding='utf-8'));"
             "pairs=[(f,c,e) for f,cs in doc['payload']['in_code_copies'].items() "
             "for c,e in cs.items()];"
-            "assert all(rule_ladder.ladder(f,c)==e for f,c,e in pairs);"
+            "if not all(rule_ladder.ladder(f,c)==e for f,c,e in pairs):raise SystemExit('LADDER_ROUND_TRIP_FAILED');"
             "print(len(pairs))"
         )
         cp = subprocess.run(
             [sys.executable, "-c", script, str(base / "runtime"),
              str(base / "regulation_rule/modules/runtimetrust-severity-ladder-v1.json")],
-            capture_output=True, text=True
+            capture_output=True, text=True, timeout=30, shell=False
         )
         td.cleanup()
         self.assertEqual(cp.returncode, 0, cp.stderr)
