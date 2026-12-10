@@ -39,7 +39,7 @@ def git(*args):
            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
            "GIT_NO_REPLACE_OBJECTS": "1", "GIT_OPTIONAL_LOCKS": "0",
            "GIT_TERMINAL_PROMPT": "0"}
-    return subprocess.check_output(
+    return subprocess.check_output(  # nosec B603 -- root-owned Git binary; fixed read-only argv allowlist
         [trusted_git(), *args], timeout=120, env=env, shell=False
     )  # nosec B603 -- root-owned Git binary; only fixed read-only argv shapes accepted
 
