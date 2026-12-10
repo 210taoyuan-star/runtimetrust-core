@@ -1,5 +1,5 @@
 from __future__ import annotations
-import base64, contextlib, hashlib, importlib.util, os, tempfile, time, sys
+import base64, contextlib, hashlib, importlib.machinery, importlib.util, os, tempfile, time, sys
 from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes, serialization
@@ -8,10 +8,11 @@ from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PATCHED = ROOT / "artifacts" / "kms-binding-phase-a" / "receipt_signing.py"
-CANONICAL = ROOT / "evidence" / "recovered_runtime" / "receipt_signing.py"
+CANONICAL = ROOT / "evidence" / "recovered_runtime" / "receipt_signing.py.fixture"
 
 def load(path, name):
-    spec = importlib.util.spec_from_file_location(name, str(path))
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
     m = importlib.util.module_from_spec(spec)
     sys.modules[name] = m
     spec.loader.exec_module(m)
@@ -101,6 +102,11 @@ def err(fn):
     try: fn()
     except Exception as e: return str(e)
     return ""
+
+fixture_bytes=CANONICAL.read_bytes()
+fixture_blob=hashlib.sha1(f"blob {len(fixture_bytes)}\\0".encode("ascii")+fixture_bytes).hexdigest()
+check("recovered source fixture Git blob unchanged",
+      fixture_blob=="d92ff7260689552c4e0957051cc9a5a98b281f83",fixture_blob)
 
 record={"decision":"ALLOW","x":1}; prev="0"*64
 ed=ed25519.Ed25519PrivateKey.generate()
