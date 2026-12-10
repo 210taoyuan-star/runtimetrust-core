@@ -145,7 +145,7 @@ def main() -> None:
         check=True,
         shell=False,
         timeout=600,
-    )  # nosec B603 -- fixed sys.executable, fixed argv, repo-owned requirements
+    )
 
     meta = {
         "platform": platform.platform(),
