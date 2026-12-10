@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+from importlib.machinery import SourceFileLoader
 import os
 import sys
 import tempfile
@@ -16,7 +17,8 @@ ROOT = HERE.parent
 
 
 def load(path, name):
-    spec = importlib.util.spec_from_file_location(name, str(path))
+    loader = SourceFileLoader(name, str(path)) if path.suffix == ".fixture" else None
+    spec = importlib.util.spec_from_file_location(name, str(path), loader=loader)
     m = importlib.util.module_from_spec(spec)
     sys.modules[name] = m
     spec.loader.exec_module(m)
@@ -24,7 +26,7 @@ def load(path, name):
 
 
 wa = load(ROOT / "independent_verification" / "external_witness.py", "external_witness_phase_a")
-rs = load(ROOT / "evidence" / "recovered_runtime" / "receipt_signing.py", "receipt_signing_for_anchor")
+rs = load(ROOT / "evidence" / "recovered_runtime" / "receipt_signing.py.fixture", "receipt_signing_for_anchor")
 ov = load(ROOT / "independent_verification" / "verify_receipts_offline.py", "offline_verifier_for_anchor")
 
 
