@@ -3,7 +3,7 @@ import json
 import os
 import re
 import select
-import subprocess
+import subprocess  # nosec B404 -- launches the fixed synthetic loopback bank lab
 import sys
 import urllib.request
 import urllib.error
