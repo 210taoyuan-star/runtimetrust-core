@@ -1,7 +1,7 @@
 name: RRCA Repository Static Security Audit
 on:
   push:
-    branches: ['audit/global-acceptance-gate-v01']
+    branches: ['audit/global-acceptance-gate-v01', 'fix/static-audit-sa001-b101']
   workflow_dispatch:
   workflow_call:
 permissions:
