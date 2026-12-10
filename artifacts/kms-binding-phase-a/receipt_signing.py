@@ -345,7 +345,9 @@ class Signer:
 
     @property
     def public_key(self) -> PublicKeyRef:
-        assert self._pub_ref is not None
+        if self._pub_ref is None:
+            raise SigningError(
+                "PUBLIC_KEY_NOT_INITIALIZED: signer has no public key reference")
         return self._pub_ref
 
     # -- signing ----------------------------------------------------------
