@@ -1,4 +1,4 @@
-"""SEC-BYPASS-01 Linux DAC + SO_PEERCRED service profile, not a sandbox."""
+""""SEC-BYPASS-01 Linux DAC + SO_PEERCRED service profile, not a sandbox."""
 import os
 import socket
 import socketserver
@@ -31,7 +31,8 @@ class IsolatedMonitor(ReferenceMonitor):
         self._socket_path=path
         try:
             os.chown(path,-1,agent_gid)
-            os.chmod(path,0o660)  # nosec B103 -- dedicated agent GID only; parent is validated 0710 and peer UID is checked
+            # The agent group needs write access to connect; it does not need read access.
+            os.chmod(path,0o620)
         except Exception:
             self.server_close()
             raise
