@@ -20,7 +20,7 @@ class KMSBindingPhaseATests(unittest.TestCase):
             shell=False,
         )
         self.assertEqual(cp.returncode, 0, cp.stdout + "\n" + cp.stderr)
-        self.assertIn("RESULT 26/26 PASS", cp.stdout)
+        self.assertIn("RESULT 27/27 PASS", cp.stdout)
 
 
 if __name__ == "__main__":
