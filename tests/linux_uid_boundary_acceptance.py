@@ -59,6 +59,7 @@ class LinuxUidBoundary(unittest.TestCase):
         self.policy=self.private/"policy.fixture";self.policy.write_bytes(b"synthetic policy fixture");self.policy.chmod(0o600)
         self.path=self.directory/"monitor.sock"
         self.server=IsolatedMonitor(self.path,runtime=self.f.runtime,agent_uid=AGENT,agent_gid=AGENT)
+        self.assertEqual(self.path.stat().st_mode & 0o777,0o620)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
         self.addCleanup(self.server.server_close)
