@@ -3,6 +3,7 @@ import re
 import tempfile
 import threading
 import unittest
+from tests.http_test_helpers import loopback_open
 import urllib.request
 from pathlib import Path
 from rrca_utl.resource_observation import observe,SCENARIOS
@@ -35,12 +36,12 @@ class ResourceObservationTests(unittest.TestCase):
         th=threading.Thread(target=s.serve_forever,daemon=True);th.start()
         self.addCleanup(s.server_close);self.addCleanup(th.join,5);self.addCleanup(s.shutdown)
         url=f"http://127.0.0.1:{s.server_port}"
-        with urllib.request.urlopen(url,timeout=5) as r:token=re.search(r'const token="([0-9a-f]{64})"',r.read().decode()).group(1)
-        with urllib.request.urlopen(url+"/api/public-key",timeout=5) as r:pub=json.load(r)["public_key"]
+        with loopback_open(url,timeout=5) as r:token=re.search(r'const token="([0-9a-f]{64})"',r.read().decode()).group(1)
+        with loopback_open(url+"/api/public-key",timeout=5) as r:pub=json.load(r)["public_key"]
         req=urllib.request.Request(url+"/api/resource-observation",data=b'{"scenario":"replay"}',headers={"Origin":url,"X-RRCA-Token":token,"Content-Type":"application/json"})
-        with urllib.request.urlopen(req,timeout=20) as r:obj=json.load(r)
+        with loopback_open(req,timeout=20) as r:obj=json.load(r)
         self.assertTrue(verify_report(obj,expected_public_key=pub))
         self.assertEqual(obj["report"]["resource_observation"]["http_status"],409)
         self.assertEqual(v.read(obj["report"]["run_id"]),obj)
-        with urllib.request.urlopen(url+"/api/public-key",timeout=5) as r:r.read()
+        with loopback_open(url+"/api/public-key",timeout=5) as r:r.read()
         self.assertEqual(errors,[])
