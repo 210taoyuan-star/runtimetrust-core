@@ -284,9 +284,7 @@ class Signer:
                 "that does not verify against the returned key_id/public key")
 
     def _kms_sign(self, msg: bytes) -> tuple[PublicKeyRef, bytes]:
-        if self._kms is None:
-            raise SigningError(
-                "KMS_BINDING_NOT_CONFIGURED: signer has no KMS binding")
+        assert self._kms is not None
         result = self._kms_call(
             "sign", lambda: self._kms.sign(msg),
             timeout_code="KMS_SIGN_TIMEOUT",
@@ -345,9 +343,7 @@ class Signer:
 
     @property
     def public_key(self) -> PublicKeyRef:
-        if self._pub_ref is None:
-            raise SigningError(
-                "PUBLIC_KEY_NOT_INITIALIZED: signer has no public key reference")
+        assert self._pub_ref is not None
         return self._pub_ref
 
     # -- signing ----------------------------------------------------------
