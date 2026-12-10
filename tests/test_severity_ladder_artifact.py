@@ -63,7 +63,8 @@ class SeverityLadderArtifactTests(unittest.TestCase):
             "doc=json.loads(severity.read_text(encoding='utf-8'));"
             "pairs=[(f,c,e) for f,cs in doc['payload']['in_code_copies'].items() "
             "for c,e in cs.items()];"
-            "if not all(rule_ladder.ladder(f,c)==e for f,c,e in pairs):raise SystemExit('LADDER_ROUND_TRIP_FAILED');"
+            "if not all(rule_ladder.ladder(f,c)==e for f,c,e in pairs):\\n"
+            " raise SystemExit('LADDER_ROUND_TRIP_FAILED')\\n"
             "print(len(pairs))"
         )
         cp = subprocess.run(  # nosec B603 -- fixed interpreter and generated fixture script, no shell
