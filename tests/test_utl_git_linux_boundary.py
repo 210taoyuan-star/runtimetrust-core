@@ -16,6 +16,10 @@ class GitLinuxBoundaryTests(unittest.TestCase):
         self.assertTrue(Path("/usr/bin/git").is_file())
         self.assertNotEqual(os.geteuid(), 0, "non-root acceptance is mandatory")
 
+    def test_inventory_git_wrapper_rejects_unlisted_commands(self):
+        with self.assertRaisesRegex(ValueError, "GIT_COMMAND_NOT_ALLOWED"):
+            inv.git("--exec-path")
+
     def test_real_path_hijack_and_git_dir_poisoning(self):
         expected = inv.git("rev-parse", "HEAD").decode().strip()
         self.assertRegex(expected, r"^[0-9a-f]{40}$")
