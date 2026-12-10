@@ -3,7 +3,7 @@ from rrca_utl.sqlite_lifecycle import managed_db
 import os
 import signal
 import sqlite3
-import subprocess
+import subprocess  # nosec B404 -- executes a fixed synthetic crash worker
 import sys
 import tempfile
 import unittest
@@ -50,7 +50,7 @@ class CrashRecoveryTests(unittest.TestCase):
             self.assertTrue(gate.submit("anchor","baseline",DESTINATION)["resource_mutated"])
             with managed_db(path) as db:
                 self.assertEqual(db.execute("PRAGMA journal_mode="+journal_mode).fetchone()[0],journal_mode.lower())
-            p=subprocess.run([sys.executable,"-c",CHILD,str(path),phase],capture_output=True,timeout=20)
+            p=subprocess.run([sys.executable,"-c",CHILD,str(path),phase],capture_output=True,timeout=20,shell=False)  # nosec B603 -- fixed child script and generated temp database path
             self.assertEqual(p.returncode,-signal.SIGKILL,p.stderr.decode(errors="replace"))
             recovered=SQLiteDemoGate(path)
             with managed_db(path) as db:
