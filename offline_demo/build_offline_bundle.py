@@ -139,7 +139,7 @@ def main() -> None:
         shutil.copy2(src, dst)
 
     requirements = ROOT / "demo_edition" / "requirements.txt"
-    subprocess.run(
+    subprocess.run(  # nosec B603 -- fixed sys.executable/argv and repository-owned requirements
         [sys.executable, "-m", "pip", "download", "--only-binary=:all:",
          "-r", str(requirements), "-d", str(wheelhouse)],
         check=True,
