@@ -5,6 +5,7 @@ import time
 import urllib.request
 import urllib.error
 import unittest
+from tests.http_test_helpers import loopback_open
 from copy import deepcopy
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
@@ -33,7 +34,7 @@ class VirtualBankTests(unittest.TestCase):
         req=urllib.request.Request(self.url+path,data=None if payload is None else json.dumps(payload).encode(),
                                    headers={"Content-Type":"application/json"})
         try:
-            with urllib.request.urlopen(req,timeout=3) as response:
+            with loopback_open(req,timeout=3) as response:
                 return response.status,json.load(response)
         except urllib.error.HTTPError as e:
             with e:return e.code,json.load(e)
