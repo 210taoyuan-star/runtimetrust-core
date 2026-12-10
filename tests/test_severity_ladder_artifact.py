@@ -66,7 +66,7 @@ class SeverityLadderArtifactTests(unittest.TestCase):
             "if not all(rule_ladder.ladder(f,c)==e for f,c,e in pairs):raise SystemExit('LADDER_ROUND_TRIP_FAILED');"
             "print(len(pairs))"
         )
-        cp = subprocess.run(
+        cp = subprocess.run(  # nosec B603 -- fixed interpreter and generated fixture script, no shell
             [sys.executable, "-c", script, str(base / "runtime"),
              str(base / "regulation_rule/modules/runtimetrust-severity-ladder-v1.json")],
             capture_output=True, text=True, timeout=30, shell=False
