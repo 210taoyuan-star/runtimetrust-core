@@ -3,6 +3,7 @@ import json
 import re
 import threading
 import unittest
+from tests.http_test_helpers import loopback_open
 import urllib.request
 import urllib.error
 from rrca_utl.control_center import create_server,run_suite,SUITES
@@ -29,13 +30,13 @@ class ControlCenterTests(unittest.TestCase):
         self.addCleanup(thread.join,5)
         self.addCleanup(server.shutdown)
         url="http://127.0.0.1:"+str(server.server_port)
-        with urllib.request.urlopen(url,timeout=5) as r:page=r.read().decode()
+        with loopback_open(url,timeout=5) as r:page=r.read().decode()
         token=re.search(r'const token="([0-9a-f]{64})"',page).group(1)
         def post(suite,auth=True):
             headers={"Content-Type":"application/json","Origin":url}
             if auth:headers["X-RRCA-Token"]=token
             req=urllib.request.Request(url+"/api/run",data=json.dumps({"suite":suite}).encode(),headers=headers)
-            with urllib.request.urlopen(req,timeout=100) as r:return json.load(r)
+            with loopback_open(req,timeout=100) as r:return json.load(r)
         with self.assertRaises(urllib.error.HTTPError) as e:post("replay",False)
         self.assertEqual(e.exception.code,403)
         with self.assertRaises(urllib.error.HTTPError) as e:post("arbitrary")
