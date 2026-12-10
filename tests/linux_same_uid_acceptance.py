@@ -1,7 +1,7 @@
 """Mandatory actual Linux kernel acceptance; no silent skips."""
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 -- fixed synthetic Landlock test worker
 import sys
 import tempfile
 import unittest
@@ -42,8 +42,9 @@ class SameUidAcceptance(unittest.TestCase):
             secret=p/"private";secret.write_text("synthetic private fixture")
             public=allowed/"public";public.write_text("allowed fixture")
             cfg=dict(secret=str(secret),public=str(public),allowed=str(allowed),parent=d)
-            proc=subprocess.run([sys.executable,"-I","-c",WORKER,ROOT],input=json.dumps(cfg),
-                text=True,capture_output=True,timeout=15,check=True,close_fds=True)
+            proc=subprocess.run([sys.executable,"-I","-c",WORKER,ROOT],input=json.dumps(cfg),  # nosec B603 -- fixed inline worker, generated fixture config, no shell
+
+                text=True,capture_output=True,timeout=15,check=True,close_fds=True,shell=False)
             out=json.loads(proc.stdout)
             self.assertEqual(out["uid"],os.getuid())
             self.assertEqual(out["before"],["OPEN","OPEN"])
