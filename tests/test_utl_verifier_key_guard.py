@@ -2,7 +2,7 @@
 import base64
 import os
 from pathlib import Path
-import subprocess
+import subprocess  # nosec B404 -- fixed Python interpreter checks normal and optimized modes
 import sys
 import unittest
 
@@ -30,8 +30,9 @@ class TestVerifierKeyGuard(unittest.TestCase):
     def test_guards_normal_and_optimized(self):
         for flags in ([], ["-O"]):
             with self.subTest(flags=flags):
-                p = subprocess.run([sys.executable, *flags, "-c", CODE],
+                p = subprocess.run([sys.executable, *flags, "-c", CODE],  # nosec B603 -- fixed test source and flags, no shell
+
                     cwd=Path(__file__).resolve().parents[1],
-                    capture_output=True, text=True, timeout=30, check=False)
+                    capture_output=True, text=True, timeout=30, check=False, shell=False)
                 self.assertEqual(p.returncode, 0, p.stderr)
                 self.assertIn("KEY_GUARDS_PASS", p.stdout)
