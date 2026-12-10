@@ -32,7 +32,7 @@ class GitLinuxBoundaryTests(unittest.TestCase):
                             '"\nprintf "%040d\\n" 0\n')
             fake.chmod(0o700)
             # Positive control: the synthetic executable really runs.
-            self.assertEqual(os.spawnve(os.P_WAIT, str(fake), [str(fake)],
+            self.assertEqual(os.spawnve(os.P_WAIT, str(fake), [str(fake)],  # nosec B606 -- deliberate positive control for the generated fake Git executable
                                         {"PATH":"/usr/bin:/bin"}), 0)
             self.assertEqual(marker.read_text(), "executed")
             marker.unlink()
