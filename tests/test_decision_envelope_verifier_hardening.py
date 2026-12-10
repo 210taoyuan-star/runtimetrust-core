@@ -12,7 +12,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from independent_verification import verify_receipts_offline as V
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_VERIFIER_SHA256 = "0ff98163205030d039caf7675e483b48a8b778c592d79ee1d0e9acc99fa6198a"
+# Candidate verifier hash after replacing optimization-sensitive asserts.
+EXPECTED_VERIFIER_SHA256 = "f0da3514f535360851b2050086ff2bf5646da7c5ec3b14688d993b49d8e0ae3d"
 
 
 def make_chain(priv, n=3):
