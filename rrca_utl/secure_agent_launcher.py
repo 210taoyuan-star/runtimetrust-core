@@ -3,7 +3,7 @@ Operator controls interpreter, bootstrap, roots and entrypoint. Not a full sandb
 """
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 -- confined launcher uses fixed Python/bootstrap argv
 import sys
 from pathlib import Path
 
