@@ -76,8 +76,8 @@ def run_suite(suite,*,on_log=None):
                    TMPDIR=work,TEMP=work,TMP=work,HOME=work,NO_PROXY="127.0.0.1,localhost")
         with tempfile.TemporaryFile() as output:
             try:
-                proc=subprocess.Popen([sys.executable,"-m","unittest",target,"-v"],cwd=work,env=env,
-                                      stdout=output,stderr=subprocess.STDOUT,start_new_session=(os.name=="posix"),shell=False)  # nosec B603 -- suite target is from fixed allowlist; isolated cwd/env and bounded runtime
+                proc=subprocess.Popen([sys.executable,"-m","unittest",target,"-v"],cwd=work,env=env,  # nosec B603 -- suite allowlist, isolated cwd/env, bounded runtime
+                                      stdout=output,stderr=subprocess.STDOUT,start_new_session=(os.name=="posix"),shell=False)
                 # Read by independent file descriptor: never move the child's write offset.
                 deadline=time.monotonic()+90
                 offset=0
