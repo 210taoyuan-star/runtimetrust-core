@@ -158,7 +158,7 @@ ess_cert_id_alg = sha256
             self.response, self.imprint, ca_file=self.p/"root.pem",
             crl_file=self.p/"good.crl", policy_oid=OID,
             earliest=self.earliest, latest=self.latest,
-            openssl="/tmp/untrusted-openssl")
+            openssl=str(self.p/"untrusted-openssl"))
         self.assertEqual(
             (result["status"], result["code"]),
             ("FAIL", "TSA_OPENSSL_PATH_UNTRUSTED"), result)
