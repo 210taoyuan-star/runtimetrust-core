@@ -49,7 +49,7 @@ class LinuxUidBoundary(unittest.TestCase):
         self.f=fixtures.RiskBudgetTests()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
-        self.tmp=tempfile.TemporaryDirectory(prefix="rrca-uid-",dir="/tmp")
+        self.tmp=tempfile.TemporaryDirectory(prefix="rrca-uid-")
         self.addCleanup(self.tmp.cleanup)
         root=Path(self.tmp.name);root.chmod(0o711)
         self.directory=root/"ipc";self.directory.mkdir(mode=0o710)
@@ -68,7 +68,7 @@ class LinuxUidBoundary(unittest.TestCase):
         cfg={"files":{"db":str(self.f.path),"key":str(self.key),"policy":str(self.policy)},
              "socket":str(self.path),"request":request if request is not None else {"credential":self.f.credential,"units":20}}
         p=subprocess.run([sys.executable,"-I","-c",CLIENT],input=json.dumps(cfg),text=True,
-            capture_output=True,timeout=15,user=uid,group=AGENT,extra_groups=[],cwd="/tmp",
+            capture_output=True,timeout=15,user=uid,group=AGENT,extra_groups=[],cwd=self.tmp.name,
             env={"PATH":"/usr/bin:/bin","LANG":"C"},check=True)
         out=json.loads(p.stdout)
         self.assertEqual(out["uid"],uid);self.assertEqual(out["gid"],AGENT);self.assertEqual(out["groups"],[])
