@@ -131,6 +131,10 @@ with envset(RRCA_RECEIPT_REQUIRE_HSM=None):
     e1=s.sign(record,1,prev); r1=m.public_key(e1["signature"]["key_id"])
     check("mock KMS Ed25519 sign verifies",verify_env(e1,r1))
     check("kms Signer holds no private key",s._priv is None)
+    s._kms = None
+    check("missing KMS binding at sign time named-refuses",
+          "KMS_BINDING_NOT_CONFIGURED" in err(lambda:s.sign(record,1,prev)))
+    s._kms = m
     check("canonical DER key_id",e1["signature"]["key_id"]==r1.key_id)
 
 k2=ed25519.Ed25519PrivateKey.generate(); m.rotate(k2)
