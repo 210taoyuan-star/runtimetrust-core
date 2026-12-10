@@ -41,8 +41,8 @@ def run(root):
     results = {}
     for name, (cmd, minimum, markers) in CHECKS.items():
         try:
-            p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               timeout=300, check=False, shell=False)  # nosec B603 -- cmd comes only from fixed CHECKS matrix
+            p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,  # nosec B603 -- cmd comes only from fixed CHECKS matrix
+                               timeout=300, check=False, shell=False)
             output = p.stdout
             ok = assess(p.returncode, output.decode("utf-8", "replace"), minimum, markers)
             code = p.returncode
