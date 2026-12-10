@@ -10,7 +10,7 @@ SCRIPT = ROOT / "tests" / "kms_phase_a_acceptance.py"
 
 
 class KMSBindingPhaseATests(unittest.TestCase):
-    def test_phase_a_24_controls(self):
+    def test_phase_a_27_controls(self):
         cp = subprocess.run(  # nosec B603 -- repository-owned script, fixed interpreter argv, no shell
             [sys.executable, str(SCRIPT)],
             cwd=ROOT,
