@@ -143,6 +143,10 @@ check("rotation changes immutable key_id",r1.key_id!=r2.key_id)
 check("new key verifies",verify_env(e2,r2))
 check("old key retained for historical verification",verify_env(e1,r1))
 check("Signer public ref updates after self-verify",s.public_key.key_id==r2.key_id)
+s._pub_ref = None
+check("missing public key ref named-refuses",
+      "PUBLIC_KEY_NOT_INITIALIZED" in err(lambda:s.public_key))
+s._pub_ref = r2
 
 for code in ("KMS_KEY_NOT_FOUND","KMS_ACCESS_DENIED","KMS_UNAVAILABLE"):
     mm=MockKMS(k1,preflight_error=new.KMSBindingError(code,"fixture"))
