@@ -1,5 +1,5 @@
 import json
-import subprocess
+import subprocess  # nosec B404 -- launches a fixed synthetic loopback service
 import sys
 import time
 import urllib.request
@@ -17,8 +17,11 @@ class VirtualBankTests(unittest.TestCase):
     def setUp(self):
         self.key=Ed25519PrivateKey.generate()
         pub=self.key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
-        self.proc=subprocess.Popen([sys.executable,"-m","rrca_utl.virtual_bank_lab","--public-key",pub],
-                                   stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        self.proc=subprocess.Popen([sys.executable,"-m","rrca_utl.virtual_bank_lab","--public-key",pub],  # nosec B603 -- fixed module and generated public key; no shell
+                                   stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,
+                                   cwd=Path(__file__).resolve().parents[1],
+                                   env={"PATH":"/usr/bin:/bin","PYTHONPATH":str(Path(__file__).resolve().parents[1]),"PYTHONNOUSERSITE":"1"},
+                                   shell=False)
         self.addCleanup(self.cleanup_proc)
         import select
         self.assertTrue(select.select([self.proc.stdout],[],[],10)[0],"resource startup timeout")
