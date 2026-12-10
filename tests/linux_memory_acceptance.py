@@ -2,7 +2,7 @@
 import os
 import sys
 import json
-import subprocess
+import subprocess  # nosec B404 -- subprocesses are fixed synthetic Linux test workers
 import unittest
 from pathlib import Path
 ROOT=str(Path(__file__).resolve().parents[1])
@@ -21,8 +21,9 @@ class MemoryAcceptance(unittest.TestCase):
     def test_parent_same_uid_memory_denied_after_protection(self):
         if sys.platform!="linux" or os.getuid()==0:
             self.fail("NONROOT_LINUX_REQUIRED")
-        with subprocess.Popen([sys.executable,"-I","-c",TARGET,ROOT],
-                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as child:
+        with subprocess.Popen([sys.executable,"-I","-c",TARGET,ROOT],  # nosec B603 -- fixed inline test worker, no shell
+
+                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,shell=False) as child:
             try:
                 info=json.loads(child.stdout.readline())
                 self.assertEqual(info["uid"],os.getuid())
@@ -54,7 +55,7 @@ def factory():
     return Service()
 run_protected_monitor(factory)
 '''
-        p=subprocess.run([sys.executable,"-I","-c",code,ROOT],capture_output=True,text=True,timeout=10)
+        p=subprocess.run([sys.executable,"-I","-c",code,ROOT],capture_output=True,text=True,timeout=10,shell=False)  # nosec B603 -- fixed inline test worker, no shell
         self.assertEqual(p.returncode,0,p.stderr)
         self.assertIn("PROTECTED_SERVICE_STARTED",p.stdout)
 if __name__=="__main__":unittest.main(verbosity=2)
