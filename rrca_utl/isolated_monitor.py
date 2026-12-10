@@ -31,7 +31,7 @@ class IsolatedMonitor(ReferenceMonitor):
         self._socket_path=path
         try:
             os.chown(path,-1,agent_gid)
-            os.chmod(path,0o660)
+            os.chmod(path,0o660)  # nosec B103 -- dedicated agent GID only; parent is validated 0710 and peer UID is checked
         except Exception:
             self.server_close()
             raise
