@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from tests.http_test_helpers import loopback_open
 import urllib.request
 import urllib.error
 from pathlib import Path
@@ -83,14 +84,14 @@ class BridgeTests(unittest.TestCase):
     def test_http_end_to_end(self):
         s=create_server(vault=self.v,bridge=self.b);self.start(s)
         url=f"http://127.0.0.1:{s.server_port}"
-        with urllib.request.urlopen(url,timeout=5) as r:token=re.search(r'const token="([0-9a-f]{64})"',r.read().decode()).group(1)
+        with loopback_open(url,timeout=5) as r:token=re.search(r'const token="([0-9a-f]{64})"',r.read().decode()).group(1)
         headers={"X-RRCA-Token":token,"Content-Type":"application/json","Origin":url}
         req=urllib.request.Request(url+"/api/run",data=b'{"suite":"replay"}',headers=headers)
-        with urllib.request.urlopen(req,timeout=100) as r:e=json.load(r)
+        with loopback_open(req,timeout=100) as r:e=json.load(r)
         self.assertEqual(e["report"]["status"],"PASS")
         self.assertEqual(self.store.latest()["body"]["items"][0]["envelope_digest"],sha256(e))
         req=urllib.request.Request(url+"/api/witness",headers=headers)
-        with urllib.request.urlopen(req,timeout=5) as r:self.assertEqual(json.load(r)["status"],"MATCHED")
+        with loopback_open(req,timeout=5) as r:self.assertEqual(json.load(r)["status"],"MATCHED")
     def test_claim_boundary(self):
         r=self.b.reconcile()
         self.assertFalse(r["external_witness"]);self.assertFalse(r["trusted_timestamp"]);self.assertFalse(r["production_approved"])
