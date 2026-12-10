@@ -3,6 +3,7 @@ import hashlib
 import json
 import threading
 import unittest
+from tests.http_test_helpers import loopback_open
 import urllib.request
 import re
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -46,10 +47,10 @@ class ControlEvidenceTests(unittest.TestCase):
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         self.addCleanup(server.server_close);self.addCleanup(thread.join,5);self.addCleanup(server.shutdown)
         url="http://127.0.0.1:"+str(server.server_port)
-        with urllib.request.urlopen(url,timeout=5) as r:page=r.read().decode()
+        with loopback_open(url,timeout=5) as r:page=r.read().decode()
         token=re.search(r'const token="([0-9a-f]{64})"',page).group(1)
-        with urllib.request.urlopen(url+"/api/public-key",timeout=5) as r:pub=json.load(r)["public_key"]
+        with loopback_open(url+"/api/public-key",timeout=5) as r:pub=json.load(r)["public_key"]
         req=urllib.request.Request(url+"/api/run",data=b'{"suite":"replay"}',headers={"Content-Type":"application/json","Origin":url,"X-RRCA-Token":token})
-        with urllib.request.urlopen(req,timeout=100) as r:obj=json.load(r)
+        with loopback_open(req,timeout=100) as r:obj=json.load(r)
         self.assertEqual(obj["report"]["status"],"PASS")
         self.assertTrue(verify_report(obj,expected_public_key=pub))
