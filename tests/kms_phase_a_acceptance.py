@@ -104,7 +104,7 @@ def err(fn):
     return ""
 
 fixture_bytes=CANONICAL.read_bytes()
-fixture_blob=hashlib.sha1(f"blob {len(fixture_bytes)}\\0".encode("ascii")+fixture_bytes).hexdigest()
+fixture_blob=hashlib.sha1(f"blob {len(fixture_bytes)}".encode("ascii")+bytes([0])+fixture_bytes).hexdigest()
 check("recovered source fixture Git blob unchanged",
       fixture_blob=="d92ff7260689552c4e0957051cc9a5a98b281f83",fixture_blob)
 
