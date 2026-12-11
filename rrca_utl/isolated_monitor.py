@@ -1,4 +1,4 @@
-""""SEC-BYPASS-01 Linux DAC + SO_PEERCRED service profile, not a sandbox."""
+"""SEC-BYPASS-01 Linux DAC + SO_PEERCRED service profile, not a sandbox."""
 import os
 import socket
 import socketserver
