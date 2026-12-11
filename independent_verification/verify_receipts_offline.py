@@ -109,10 +109,13 @@ def _verify_signature(entry, pub, findings):
         raw = base64.b64decode(str(sig.get("value")).encode("ascii"), validate=True)
         msg = str(entry.get("record_hash")).encode("ascii")
         if alg == "Ed25519":
-            assert isinstance(pub.key, ed25519.Ed25519PublicKey)
+            if not isinstance(pub.key, ed25519.Ed25519PublicKey):
+                raise TypeError("Ed25519 public key type mismatch")
             pub.key.verify(raw, msg)
         else:
-            assert isinstance(pub.key, ec.EllipticCurvePublicKey)
+            if (not isinstance(pub.key, ec.EllipticCurvePublicKey)
+                    or not isinstance(pub.key.curve, ec.SECP256R1)):
+                raise TypeError("ECDSA public key must be P-256")
             pub.key.verify(raw, msg, ec.ECDSA(hashes.SHA256()))
     except Exception as exc:
         findings.append(_f("SIGNATURE_INVALID", seq, type(exc).__name__))

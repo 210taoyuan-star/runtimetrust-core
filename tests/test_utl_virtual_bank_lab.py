@@ -1,10 +1,12 @@
 import json
-import subprocess
+from pathlib import Path
+import subprocess  # nosec B404 -- launches a fixed synthetic loopback service
 import sys
 import time
 import urllib.request
 import urllib.error
 import unittest
+from tests.http_test_helpers import loopback_open
 from copy import deepcopy
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
@@ -16,8 +18,11 @@ class VirtualBankTests(unittest.TestCase):
     def setUp(self):
         self.key=Ed25519PrivateKey.generate()
         pub=self.key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
-        self.proc=subprocess.Popen([sys.executable,"-m","rrca_utl.virtual_bank_lab","--public-key",pub],
-                                   stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        self.proc=subprocess.Popen([sys.executable,"-m","rrca_utl.virtual_bank_lab","--public-key",pub],  # nosec B603 -- fixed module and generated public key; no shell
+                                   stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,
+                                   cwd=Path(__file__).resolve().parents[1],
+                                   env={"PATH":"/usr/bin:/bin","PYTHONPATH":str(Path(__file__).resolve().parents[1]),"PYTHONNOUSERSITE":"1"},
+                                   shell=False)
         self.addCleanup(self.cleanup_proc)
         import select
         self.assertTrue(select.select([self.proc.stdout],[],[],10)[0],"resource startup timeout")
@@ -33,7 +38,7 @@ class VirtualBankTests(unittest.TestCase):
         req=urllib.request.Request(self.url+path,data=None if payload is None else json.dumps(payload).encode(),
                                    headers={"Content-Type":"application/json"})
         try:
-            with urllib.request.urlopen(req,timeout=3) as response:
+            with loopback_open(req,timeout=3) as response:
                 return response.status,json.load(response)
         except urllib.error.HTTPError as e:
             with e:return e.code,json.load(e)

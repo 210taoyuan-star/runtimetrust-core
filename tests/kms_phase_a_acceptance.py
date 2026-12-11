@@ -1,5 +1,5 @@
 from __future__ import annotations
-import base64, contextlib, hashlib, importlib.util, os, tempfile, time, sys
+import base64, contextlib, hashlib, importlib.machinery, importlib.util, os, tempfile, time, sys
 from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes, serialization
@@ -8,10 +8,11 @@ from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PATCHED = ROOT / "artifacts" / "kms-binding-phase-a" / "receipt_signing.py"
-CANONICAL = ROOT / "evidence" / "recovered_runtime" / "receipt_signing.py"
+CANONICAL = ROOT / "evidence" / "recovered_runtime" / "receipt_signing.py.fixture"
 
 def load(path, name):
-    spec = importlib.util.spec_from_file_location(name, str(path))
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
     m = importlib.util.module_from_spec(spec)
     sys.modules[name] = m
     spec.loader.exec_module(m)
@@ -102,6 +103,11 @@ def err(fn):
     except Exception as e: return str(e)
     return ""
 
+fixture_bytes=CANONICAL.read_bytes()
+fixture_blob=hashlib.sha1(f"blob {len(fixture_bytes)}".encode("ascii")+bytes([0])+fixture_bytes, usedforsecurity=False).hexdigest()
+check("recovered source fixture Git blob unchanged",
+      fixture_blob=="d92ff7260689552c4e0957051cc9a5a98b281f83",fixture_blob)
+
 record={"decision":"ALLOW","x":1}; prev="0"*64
 ed=ed25519.Ed25519PrivateKey.generate()
 pem=ed.private_bytes(serialization.Encoding.PEM,
@@ -131,6 +137,10 @@ with envset(RRCA_RECEIPT_REQUIRE_HSM=None):
     e1=s.sign(record,1,prev); r1=m.public_key(e1["signature"]["key_id"])
     check("mock KMS Ed25519 sign verifies",verify_env(e1,r1))
     check("kms Signer holds no private key",s._priv is None)
+    s._kms = None
+    check("missing KMS binding at sign time named-refuses",
+          "KMS_BINDING_NOT_CONFIGURED" in err(lambda:s.sign(record,1,prev)))
+    s._kms = m
     check("canonical DER key_id",e1["signature"]["key_id"]==r1.key_id)
 
 k2=ed25519.Ed25519PrivateKey.generate(); m.rotate(k2)
@@ -139,6 +149,10 @@ check("rotation changes immutable key_id",r1.key_id!=r2.key_id)
 check("new key verifies",verify_env(e2,r2))
 check("old key retained for historical verification",verify_env(e1,r1))
 check("Signer public ref updates after self-verify",s.public_key.key_id==r2.key_id)
+s._pub_ref = None
+check("missing public key ref named-refuses",
+      "PUBLIC_KEY_NOT_INITIALIZED" in err(lambda:s.public_key))
+s._pub_ref = r2
 
 for code in ("KMS_KEY_NOT_FOUND","KMS_ACCESS_DENIED","KMS_UNAVAILABLE"):
     mm=MockKMS(k1,preflight_error=new.KMSBindingError(code,"fixture"))

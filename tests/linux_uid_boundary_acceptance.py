@@ -4,7 +4,7 @@ import sys
 import json
 import socket
 import tempfile
-import subprocess
+import subprocess  # nosec B404 -- fixed inline UID-boundary test client
 import threading
 import unittest
 from pathlib import Path
@@ -49,7 +49,7 @@ class LinuxUidBoundary(unittest.TestCase):
         self.f=fixtures.RiskBudgetTests()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
-        self.tmp=tempfile.TemporaryDirectory(prefix="rrca-uid-",dir="/tmp")
+        self.tmp=tempfile.TemporaryDirectory(prefix="rrca-uid-")
         self.addCleanup(self.tmp.cleanup)
         root=Path(self.tmp.name);root.chmod(0o711)
         self.directory=root/"ipc";self.directory.mkdir(mode=0o710)
@@ -59,6 +59,7 @@ class LinuxUidBoundary(unittest.TestCase):
         self.policy=self.private/"policy.fixture";self.policy.write_bytes(b"synthetic policy fixture");self.policy.chmod(0o600)
         self.path=self.directory/"monitor.sock"
         self.server=IsolatedMonitor(self.path,runtime=self.f.runtime,agent_uid=AGENT,agent_gid=AGENT)
+        self.assertEqual(self.path.stat().st_mode & 0o777,0o620)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
         self.addCleanup(self.server.server_close)
@@ -67,9 +68,10 @@ class LinuxUidBoundary(unittest.TestCase):
     def child(self,uid=AGENT,request=None):
         cfg={"files":{"db":str(self.f.path),"key":str(self.key),"policy":str(self.policy)},
              "socket":str(self.path),"request":request if request is not None else {"credential":self.f.credential,"units":20}}
-        p=subprocess.run([sys.executable,"-I","-c",CLIENT],input=json.dumps(cfg),text=True,
-            capture_output=True,timeout=15,user=uid,group=AGENT,extra_groups=[],cwd="/tmp",
-            env={"PATH":"/usr/bin:/bin","LANG":"C"},check=True)
+        p=subprocess.run([sys.executable,"-I","-c",CLIENT],input=json.dumps(cfg),text=True,  # nosec B603 -- fixed client, generated config, no shell
+
+            capture_output=True,timeout=15,user=uid,group=AGENT,extra_groups=[],cwd=str(self.directory),
+            env={"PATH":"/usr/bin:/bin","LANG":"C"},check=True,shell=False)
         out=json.loads(p.stdout)
         self.assertEqual(out["uid"],uid);self.assertEqual(out["gid"],AGENT);self.assertEqual(out["groups"],[])
         return out

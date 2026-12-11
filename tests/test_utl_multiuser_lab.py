@@ -2,6 +2,7 @@ import json
 import tempfile
 import threading
 import unittest
+from tests.http_test_helpers import loopback_open
 import urllib.request
 import urllib.error
 from pathlib import Path
@@ -24,7 +25,7 @@ class MultiuserTests(unittest.TestCase):
         if token is not None:h["Authorization"]="Bearer "+token
         h.update(extra or {})
         req=urllib.request.Request(self.url+path,data=None if data is None else json.dumps(data).encode(),headers=h)
-        try:r=urllib.request.urlopen(req,timeout=30)
+        try:r=loopback_open(req,timeout=30)
         except urllib.error.HTTPError as e:r=e
         with r:return r.code,json.load(r)
     def run_case(self,token,rid="a"*32,scenario="baseline"):

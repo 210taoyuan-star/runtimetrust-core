@@ -31,7 +31,8 @@ class IsolatedMonitor(ReferenceMonitor):
         self._socket_path=path
         try:
             os.chown(path,-1,agent_gid)
-            os.chmod(path,0o660)
+            # The agent group needs write access to connect; it does not need read access.
+            os.chmod(path,0o620)
         except Exception:
             self.server_close()
             raise

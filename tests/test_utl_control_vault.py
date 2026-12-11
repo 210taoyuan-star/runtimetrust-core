@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from tests.http_test_helpers import loopback_open
 import urllib.request
 import urllib.error
 from pathlib import Path
@@ -57,13 +58,13 @@ class VaultTests(unittest.TestCase):
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         self.addCleanup(server.server_close);self.addCleanup(thread.join,5);self.addCleanup(server.shutdown)
         url="http://127.0.0.1:"+str(server.server_port)
-        with urllib.request.urlopen(url,timeout=5) as r:token=re.search(r'const token="([0-9a-f]{64})"',r.read().decode()).group(1)
+        with loopback_open(url,timeout=5) as r:token=re.search(r'const token="([0-9a-f]{64})"',r.read().decode()).group(1)
         headers={"X-RRCA-Token":token}
-        with self.assertRaises(urllib.error.HTTPError) as e:urllib.request.urlopen(url+"/api/history",timeout=5)
+        with self.assertRaises(urllib.error.HTTPError) as e:loopback_open(url+"/api/history",timeout=5)
         self.assertEqual(e.exception.code,403)
         req=urllib.request.Request(url+"/api/run",data=b'{"suite":"replay"}',headers={**headers,"Content-Type":"application/json","Origin":url})
-        with urllib.request.urlopen(req,timeout=100) as r:obj=json.load(r)
+        with loopback_open(req,timeout=100) as r:obj=json.load(r)
         self.assertEqual(obj["report"]["status"],"PASS")
         rid=obj["report"]["run_id"]
-        with urllib.request.urlopen(urllib.request.Request(url+"/api/history",headers=headers),timeout=5) as r:self.assertEqual(json.load(r)["reports"][0]["run_id"],rid)
-        with urllib.request.urlopen(urllib.request.Request(url+"/api/report/"+rid,headers=headers),timeout=5) as r:self.assertEqual(json.load(r),obj)
+        with loopback_open(urllib.request.Request(url+"/api/history",headers=headers),timeout=5) as r:self.assertEqual(json.load(r)["reports"][0]["run_id"],rid)
+        with loopback_open(urllib.request.Request(url+"/api/report/"+rid,headers=headers),timeout=5) as r:self.assertEqual(json.load(r),obj)

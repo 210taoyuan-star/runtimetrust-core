@@ -3,7 +3,7 @@ import json
 import os
 import re
 import select
-import subprocess
+import subprocess  # nosec B404 -- launches the fixed synthetic loopback bank lab
 import sys
 import urllib.request
 import urllib.error
@@ -24,8 +24,9 @@ def observe(scenario):
     key=Ed25519PrivateKey.generate()
     env={k:v for k,v in os.environ.items() if k in ("PATH","SYSTEMROOT","WINDIR","LANG","LC_ALL")}
     env.update(PYTHONPATH=str(ROOT),PYTHONNOUSERSITE="1",PYTHONDONTWRITEBYTECODE="1")
-    p=subprocess.Popen([sys.executable,"-m","rrca_utl.virtual_bank_lab","--public-key",public_hex(key.public_key())],
-                       cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+    p=subprocess.Popen([sys.executable,"-m","rrca_utl.virtual_bank_lab","--public-key",public_hex(key.public_key())],  # nosec B603 -- fixed synthetic module and allowlisted scenario
+                       cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,
+                       shell=False)
     try:
         if not select.select([p.stdout],[],[],5)[0]:raise RuntimeError("RESOURCE_START_TIMEOUT")
         port=int(p.stdout.readline().strip())

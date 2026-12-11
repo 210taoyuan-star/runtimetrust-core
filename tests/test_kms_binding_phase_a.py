@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import subprocess
+import subprocess  # nosec B404 -- fixed acceptance script invocation
 import sys
 import unittest
 from pathlib import Path
@@ -10,15 +10,17 @@ SCRIPT = ROOT / "tests" / "kms_phase_a_acceptance.py"
 
 
 class KMSBindingPhaseATests(unittest.TestCase):
-    def test_phase_a_24_controls(self):
-        cp = subprocess.run(
+    def test_phase_a_27_controls(self):
+        cp = subprocess.run(  # nosec B603 -- repository-owned script, fixed interpreter argv, no shell
             [sys.executable, str(SCRIPT)],
             cwd=ROOT,
             capture_output=True,
             text=True,
+            timeout=120,
+            shell=False,
         )
         self.assertEqual(cp.returncode, 0, cp.stdout + "\n" + cp.stderr)
-        self.assertIn("RESULT 24/24 PASS", cp.stdout)
+        self.assertIn("RESULT 27/27 PASS", cp.stdout)
 
 
 if __name__ == "__main__":

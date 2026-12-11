@@ -1,6 +1,6 @@
 import hashlib
 import os
-import subprocess
+import subprocess  # nosec B404 -- fixture generation uses fixed local OpenSSL commands
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -16,8 +16,8 @@ class TSAContract(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         cls.p = Path(cls.tmp.name)
         def run(*args):
-            return subprocess.run(["/usr/bin/openssl", *args], cwd=cls.p,
-                                  check=True, capture_output=True)
+            return subprocess.run(["/usr/bin/openssl", *args], cwd=cls.p,  # nosec B603 -- fixed binary and fixture arguments, no shell
+                                  check=True, capture_output=True, timeout=60, shell=False)
         cls.run_ssl = staticmethod(run)
         for f, s in {"index.txt":"", "serial":"1000\n", "crlnumber":"1000\n", "tsserial":"01\n"}.items():
             (cls.p/f).write_text(s)
@@ -153,6 +153,16 @@ ess_cert_id_alg = sha256
 
     def test_T14_policy(self): self.check("FAIL", policy_oid="1.3.6.1.4.1.55555.1.2")
     def test_T15_missing_crl(self): self.check("INCOMPLETE", crl_file=None)
+    def test_T16_untrusted_openssl_path_refused(self):
+        result = verify_response(
+            self.response, self.imprint, ca_file=self.p/"root.pem",
+            crl_file=self.p/"good.crl", policy_oid=OID,
+            earliest=self.earliest, latest=self.latest,
+            openssl=str(self.p/"untrusted-openssl"))
+        self.assertEqual(
+            (result["status"], result["code"]),
+            ("FAIL", "TSA_OPENSSL_PATH_UNTRUSTED"), result)
+        self.assertFalse(result["production_approved"])
 
 if __name__ == "__main__":
     unittest.main()

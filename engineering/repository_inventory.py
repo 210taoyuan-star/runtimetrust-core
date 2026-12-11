@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import subprocess
+import subprocess  # nosec B404 -- limited to fixed read-only Git inventory commands
 import sys
 import stat
 
@@ -20,11 +20,28 @@ def trusted_git():
     return str(p)
 
 def git(*args):
+    if any(type(arg) is not str for arg in args):
+        raise ValueError("GIT_ARGUMENT_INVALID")
+    fixed = {
+        ("rev-parse", "HEAD"),
+        ("status", "--porcelain", "--untracked-files=all"),
+    }
+    tree_query = (len(args) == 5 and args[:4] == (
+        "ls-tree", "-r", "-z", "--full-tree")
+        and isinstance(args[4], str) and len(args[4]) == 40
+        and all(ch in "0123456789abcdef" for ch in args[4]))
+    blob_query = (len(args) == 3 and args[:2] == ("cat-file", "blob")
+        and isinstance(args[2], str) and len(args[2]) == 40
+        and all(ch in "0123456789abcdef" for ch in args[2]))
+    if not (args in fixed or tree_query or blob_query):
+        raise ValueError("GIT_COMMAND_NOT_ALLOWED")
     env = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
            "GIT_NO_REPLACE_OBJECTS": "1", "GIT_OPTIONAL_LOCKS": "0",
            "GIT_TERMINAL_PROMPT": "0"}
-    return subprocess.check_output([trusted_git(), *args], timeout=120, env=env)
+    return subprocess.check_output(  # nosec B603 -- root-owned Git binary; fixed read-only argv allowlist
+        [trusted_git(), *args], timeout=120, env=env, shell=False
+    )
 
 def inventory():
     head = git("rev-parse", "HEAD").decode().strip()

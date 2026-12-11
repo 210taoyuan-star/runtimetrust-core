@@ -1,3 +1,5 @@
 # runtimetrust-core
 
-Private baseline repository for Runtime Trust core runtime, rule-pack integrity, decision evidence, and threshold closure work.
+Runtime Trust core runtime, rule-pack integrity, decision evidence, and threshold closure work.
+
+Static audit review for candidate branch fix/static-audit-sa001-b101: see draft PR #33.

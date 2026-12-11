@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
+import subprocess  # nosec B404 -- fixed engineering test commands, no shell
 import sys
 import unittest
 
@@ -14,7 +14,7 @@ DOMAINS = ("ZERO-EGRESS", "CRYPTO", "WITNESS", "TSA", "SUBSTRATE", "AX-E07",
 CHECKS = {
     "foundation": ([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_utl_foundation.py", "-v"], 7, ()),
     "regression": ([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], 540, ()),
-    "uid": (["sudo", sys.executable, "tests/linux_uid_boundary_acceptance.py"], 4, ("UID_BOUNDARY_FILE_DENIAL_AND_MEDIATED_ACTION_PASS", "UID_BOUNDARY_PEER_UID_DENIAL_PASS")),
+    "uid": (["/usr/bin/sudo", sys.executable, "tests/linux_uid_boundary_acceptance.py"], 4, ("UID_BOUNDARY_FILE_DENIAL_AND_MEDIATED_ACTION_PASS", "UID_BOUNDARY_PEER_UID_DENIAL_PASS")),
     "landlock": ([sys.executable, "tests/linux_same_uid_acceptance.py"], 1, ("SAME_UID_LANDLOCK_PASS",)),
     "launcher": ([sys.executable, "tests/linux_launcher_acceptance.py"], 3, ("SECURE_LAUNCHER_FILE_AND_FD_PASS",)),
     "memory": ([sys.executable, "tests/linux_memory_acceptance.py"], 2, ("TRUSTED_PROCESS_MEMORY_DENIAL_PASS",)),
@@ -41,8 +41,8 @@ def run(root):
     results = {}
     for name, (cmd, minimum, markers) in CHECKS.items():
         try:
-            p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               timeout=300, check=False)
+            p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,  # nosec B603 -- cmd comes only from fixed CHECKS matrix
+                               timeout=300, check=False, shell=False)
             output = p.stdout
             ok = assess(p.returncode, output.decode("utf-8", "replace"), minimum, markers)
             code = p.returncode

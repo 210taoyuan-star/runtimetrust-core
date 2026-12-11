@@ -12,7 +12,7 @@ from rrca_utl.control_vault import EvidenceVault
 from rrca_utl.control_witness import sign_checkpoint
 from rrca_utl.witness_timestamp import checkpoint_imprint,verify_timestamped_archive
 from rrca_utl.ir import sha256
-import subprocess
+import subprocess  # nosec B404 -- fixture generation uses fixed local OpenSSL only
 
 OID="1.3.6.1.4.1.55555.1.1"
 class WitnessTimestampTests(unittest.TestCase):
@@ -67,7 +67,7 @@ ess_cert_id_alg=sha256
         cls.ssl("ca","-gencrl","-config","ca.cnf","-out","good.crl")
     @classmethod
     def ssl(cls,*args):
-        subprocess.run(["/usr/bin/openssl",*args],cwd=cls.p,check=True,capture_output=True,timeout=15)
+        subprocess.run(["/usr/bin/openssl",*args],cwd=cls.p,check=True,capture_output=True,timeout=60,shell=False)  # nosec B603 -- fixed binary and fixture arguments, no shell
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
         self.v=EvidenceVault(Path(tmp.name)/"v.db",create=True)

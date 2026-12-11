@@ -7,7 +7,7 @@ import re
 import secrets
 import signal
 import stat
-import subprocess
+import subprocess  # nosec B404 -- commands are restricted to fixed git/Python execution
 import sys
 import tempfile
 import time
@@ -50,7 +50,7 @@ def _source_git(*args):
     env={"PATH":"/usr/bin:/bin","LANG":"C","LC_ALL":"C",
          "GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null",
          "GIT_NO_REPLACE_OBJECTS":"1","GIT_OPTIONAL_LOCKS":"0","GIT_TERMINAL_PROMPT":"0"}
-    return subprocess.run([str(executable),*args],cwd=ROOT,env=env,capture_output=True,check=True,timeout=5).stdout
+    return subprocess.run([str(executable),*args],cwd=ROOT,env=env,capture_output=True,check=True,timeout=5,shell=False).stdout  # nosec B603 -- root-owned git path and fixed internal args
 
 def source_identity():
     try:
@@ -76,8 +76,8 @@ def run_suite(suite,*,on_log=None):
                    TMPDIR=work,TEMP=work,TMP=work,HOME=work,NO_PROXY="127.0.0.1,localhost")
         with tempfile.TemporaryFile() as output:
             try:
-                proc=subprocess.Popen([sys.executable,"-m","unittest",target,"-v"],cwd=work,env=env,
-                                      stdout=output,stderr=subprocess.STDOUT,start_new_session=(os.name=="posix"))
+                proc=subprocess.Popen([sys.executable,"-m","unittest",target,"-v"],cwd=work,env=env,  # nosec B603 -- suite allowlist, isolated cwd/env, bounded runtime
+                                      stdout=output,stderr=subprocess.STDOUT,start_new_session=(os.name=="posix"),shell=False)
                 # Read by independent file descriptor: never move the child's write offset.
                 deadline=time.monotonic()+90
                 offset=0

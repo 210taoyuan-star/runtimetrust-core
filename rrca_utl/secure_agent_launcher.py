@@ -3,7 +3,7 @@ Operator controls interpreter, bootstrap, roots and entrypoint. Not a full sandb
 """
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 -- confined launcher uses fixed Python/bootstrap argv
 import sys
 from pathlib import Path
 
@@ -53,7 +53,7 @@ def launch_agent(entry,*,read_roots,write_roots=(),args=(),timeout=15):
     rd+=libraries
     cfg=dict(entry=str(path),read_roots=rd,write_roots=wr,args=list(args),library_paths=libraries)
     trusted_root=str(Path(__file__).resolve().parents[1])
-    return subprocess.run([sys.executable,"-I","-S","-c",_BOOTSTRAP,trusted_root],
+    return subprocess.run([sys.executable,"-I","-S","-c",_BOOTSTRAP,trusted_root],  # nosec B603 -- fixed bootstrap and bounded trusted roots
         input=json.dumps(cfg)+"\n",text=True,capture_output=True,close_fds=True,
         cwd="/",env={"PATH":"/usr/bin:/bin","LANG":"C","PYTHONDONTWRITEBYTECODE":"1"},
-        timeout=timeout,check=False)
+        timeout=timeout,check=False,shell=False)

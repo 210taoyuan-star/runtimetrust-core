@@ -6,15 +6,19 @@ production trust authority. Only SHA256 message imprints are supported.
 from __future__ import annotations
 import os
 import re
-import subprocess
+import subprocess  # nosec B404 -- the RFC3161 verifier requires the fixed system OpenSSL binary
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+TRUSTED_OPENSSL = "/usr/bin/openssl"
+
 def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
-                    earliest, latest, openssl="/usr/bin/openssl", verification_time=None):
+                    earliest, latest, openssl=TRUSTED_OPENSSL, verification_time=None):
     def out(status, code):
         return {"status": status, "code": code, "production_approved": False}
+    if openssl != TRUSTED_OPENSSL:
+        return out("FAIL", "TSA_OPENSSL_PATH_UNTRUSTED")
     if response is None:
         return out("INCOMPLETE", "TSA_PROOF_MISSING")
     if crl_file is None:
@@ -37,7 +41,7 @@ def verify_response(response, imprint, *, ca_file, crl_file, policy_oid,
             # Explicit operator trust store, no system trust paths or AIA retrieval.
             (p/"trust.pem").write_bytes(Path(ca_file).read_bytes() + b"\n" + Path(crl_file).read_bytes())
             def run(*args):
-                return subprocess.run([openssl, *args], capture_output=True, timeout=10,
+                return subprocess.run([TRUSTED_OPENSSL, *args], capture_output=True, timeout=10,  # nosec B603 -- fixed executable and argv-only verifier
                                       env={"PATH":"/usr/bin:/bin","LC_ALL":"C","TZ":"UTC","SSL_CERT_DIR":str(p/"empty-ca"),"SSL_CERT_FILE":str(p/"trust.pem"),"OPENSSL_CONF":"/dev/null"},
                                       cwd=directory, check=False)
             r = run("ts","-verify","-in","reply.der","-digest",imprint.hex(),

@@ -47,11 +47,11 @@ class LauncherAcceptance(unittest.TestCase):
             # Force kernel policy setup failure without executing any agent.
             # A permitted root is validated by the parent; use a mock only for
             # bootstrap guard failure path, not the real-kernel acceptance.
-            import subprocess
+            import subprocess  # nosec B404 -- fixed Python test worker only
             from rrca_utl.secure_agent_launcher import _BOOTSTRAP
             cfg=dict(entry=str(entry),read_roots=[str(p/"missing")],write_roots=[],args=[],library_paths=[])
-            result=subprocess.run([sys.executable,"-I","-S","-c",_BOOTSTRAP,str(Path(__file__).resolve().parents[1])],
-                input=json.dumps(cfg)+"\n",text=True,capture_output=True,timeout=10)
+            result=subprocess.run([sys.executable,"-I","-S","-c",_BOOTSTRAP,str(Path(__file__).resolve().parents[1])],  # nosec B603 -- fixed bootstrap, generated config, no shell
+                input=json.dumps(cfg)+"\n",text=True,capture_output=True,timeout=10,shell=False)
             self.assertNotEqual(result.returncode,0)
             self.assertNotIn("AGENT_EXECUTED",result.stdout)
 if __name__=="__main__":unittest.main(verbosity=2)
