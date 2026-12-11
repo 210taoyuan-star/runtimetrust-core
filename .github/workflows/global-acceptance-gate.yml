@@ -86,7 +86,6 @@ jobs:
   global_security_acceptance:
     if: ${{ always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_acceptance)) }}
     needs: [engineering, verify, engineering_gate, repository_static_security]
-    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Reject incomplete mandatory global assurance
